@@ -14,9 +14,9 @@ export class Store<T extends object> {
   private saved: Promise<void> = Promise.resolve();
 
   constructor(storage: string, repository: string, subject: string) {
-    const name = `${fingerprint(repository)}-${subject}`;
-    this.snapshot = join(snapshotsDirectory(storage), name);
-    this.file = join(storage, "explanations", `${name}.json`);
+    // Short, because many tools an agent runs on Windows only read paths up to 260 characters.
+    this.snapshot = join(snapshotsDirectory(storage), fingerprint(repository, subject));
+    this.file = join(storage, "explanations", `${fingerprint(repository)}-${subject}.json`);
   }
 
   async load(): Promise<T | undefined> {

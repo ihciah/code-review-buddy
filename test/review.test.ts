@@ -83,6 +83,22 @@ function until(condition: () => boolean): Promise<void> {
   });
 }
 
+describe("language", () => {
+  it.each([
+    ["zh-cn", "in Chinese (China) (zh-cn), even"],
+    ["简体中文", "in 简体中文, even"],
+  ])("asks for explanations, guides and answers in %s", async (language, expected) => {
+    settings = { ...settings, language };
+    const review = await Review.open(commitTarget(), context);
+    await review.explainGap();
+    await review.createGuide(false);
+    await review.discussions.start(passage(5, "x"), "Why?");
+    const prompts: string[] = calls().map(({ prompt }) => prompt);
+    expect(prompts).toHaveLength(3);
+    for (const prompt of prompts) expect(prompt.split("# Language")[1]).toContain(expected);
+  });
+});
+
 describe("Discussions", () => {
   it("answers questions in the conversation of the review and keeps them", async () => {
     const target = commitTarget();

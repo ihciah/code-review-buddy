@@ -218,7 +218,22 @@ export function describeQuestion(question: string, revision: string, repository:
 }
 
 function compose(tasks: string[], { instructions, language }: Writing): string {
-  return `${tasks.join("\n")}\nWrite in this language: ${language}\n\n# Instructions from the reviewer\n\n${instructions.trim()}`;
+  return [
+    `${tasks.join("\n")}\n`,
+    `# Instructions from the reviewer\n\n${instructions.trim()}\n`,
+    // At the end, because the instructions are often in English and models tend to follow them.
+    `# Language\n\nWrite all texts of the answer in ${nameLanguage(language)}, even if the instructions, the question or the code use another language. Do not translate identifiers or quoted code.`,
+  ].join("\n");
+}
+
+/** Adds the name to a code such as `zh-cn`. The setting may also hold a name. */
+function nameLanguage(language: string): string {
+  try {
+    const name = new Intl.DisplayNames("en", { type: "language", fallback: "none" }).of(language);
+    return name ? `${name} (${language})` : language;
+  } catch {
+    return language; // Not a code.
+  }
 }
 
 export function renderHunks(files: FileChange[], gap: Pick<Gap, "hunks">): string {

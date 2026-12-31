@@ -1,7 +1,8 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { type AgentSettings, runClaude, SessionNotFoundError } from "../adapters/claude";
+import { SessionNotFoundError } from "../adapters/agents/agent";
+import { type AgentSettings, runAgent } from "../adapters/agents/registry";
 import type { GitRepo } from "../adapters/git";
 import { type AgentAnswer, ANSWER_SCHEMA, HUNKS_FILE, SYSTEM_PROMPT } from "./prompt";
 
@@ -100,17 +101,18 @@ export class AgentSession {
     signal.throwIfAborted();
 
     const agent = this.settings();
-    const setup = fingerprint(SYSTEM_PROMPT, ANSWER_SCHEMA, agent.model, agent.effort);
+    const { kind, model, effort } = agent;
+    const setup = fingerprint(kind, SYSTEM_PROMPT, ANSWER_SCHEMA, model, effort);
     if (this.conversation?.setup === setup) {
       try {
-        return await this.runTurn(question, signal, agent, true);
+        return await this.runTurn(question, signal, agent, setup, this.conversation.id);
       } catch (error) {
         // The CLI deletes old conversations.
         if (!(error instanceof SessionNotFoundError)) throw error;
       }
     }
-    this.conversation = { id: randomUUID(), setup };
-    return this.runTurn(question, signal, agent, false);
+    this.conversation = undefined;
+    return this.runTurn(question, signal, agent, setup);
   }
 
   private async prepareSnapshot(revision: string): Promise<void> {
@@ -127,15 +129,15 @@ export class AgentSession {
     { prompt, onPartial }: Question,
     signal: AbortSignal,
     agent: AgentSettings,
-    resume: boolean,
+    setup: string,
+    session?: string,
   ): Promise<AgentAnswer> {
-    const answer = await runClaude(agent, {
-      cwd: this.directory,
-      prompt,
-      systemPrompt: SYSTEM_PROMPT,
-      schema: ANSWER_SCHEMA,
-      session: { id: this.conversation?.id ?? "", resume },
-      signal,
+    const answer = await runAgent(agent, {
+      ...{ cwd: this.directory, prompt, session, signal },
+      ...{ systemPrompt: SYSTEM_PROMPT, schema: ANSWER_SCHEMA },
+      onSession: (id) => {
+        this.conversation = { id, setup };
+      },
       onPartial: (partial) => onPartial?.(partial as AgentAnswer),
       onActivity: (step) => this.report([...this.steps, step]),
     });

@@ -13,10 +13,10 @@ code --install-extension code-review-buddy-*.vsix
 
 ```
 src/core      Pure logic: diff parsing, gaps, graph layout, resolving guides
-src/adapters  git, gh and claude
+src/adapters  git, gh and the agents
 src/review    Review workflow, prompts, cache
 src/ui        VS Code views, editors and commands
-src/webview   The commit graph and the guide canvas
+src/webview   The commit graph, the guide canvas and the agent page
 ```
 
 `media/logo.png` is rendered from `docs/images/logo.svg` at 256 × 256, because the Marketplace does not accept SVG.
@@ -30,7 +30,7 @@ if nothing was ever explained: run automatically
 elif missing:                  wait for "Refresh Explanations"
 
 run: write a source snapshot and hunks.diff into a private directory
-     continue the review's Claude session, or start one
+     continue the review's session with the agent, or start one
      the agent reads the files itself and returns { overview, notes by hunk id }
      a note can quote the line it starts at; line numbers are derived from that
 ```
@@ -39,6 +39,15 @@ run: write a source snapshot and hunks.diff into a private directory
 - **Sessions are kept apart.** Every review has its own working directory and its own conversation. Questions share it, so they wait while explanations or a guide are being written.
 - **The repository is left alone.** Snapshots are written with a private index. No worktree, branch, ref or `FETCH_HEAD` is created. Pull request commits are fetched as unreferenced objects.
 - **The agent neither draws the guide nor states where notes and callouts belong.** It quotes the code, and every quote is looked up in the reviewed version. A callout of a guide is left out if its quote is not found. A note stays, next to the note before it or at the first changed line.
+
+## Adding an agent
+
+Each file in `src/adapters/agents` translates between one CLI and the `Agent` interface: how to start or continue a session, and how to read its answer, steps and session id from the JSON lines it prints.
+
+1. Add the agent to `registry.ts`, and its options to the settings in `package.json`. The configuration page picks it up from there.
+2. If the CLI can enforce a JSON schema while the agent uses tools, pass it on. Otherwise use `answerAsText`, which puts the schema into the system prompt and checks the answer.
+3. Turn off the user's own instructions, hooks, plugins and MCP servers where the CLI allows it, and update the table in the README.
+4. Add a transcript to `test/agents.test.ts`.
 
 ## Releasing
 

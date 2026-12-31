@@ -1,4 +1,4 @@
-import type { AgentSettings } from "../adapters/claude";
+import type { AgentSettings } from "../adapters/agents/registry";
 import type { GitRepo } from "../adapters/git";
 import type { Discussion } from "../core/discussions";
 import { digest, type Scope } from "../core/explanations";

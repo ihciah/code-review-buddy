@@ -6,7 +6,8 @@
 
 <p align="center">
   <b>先看懂改动，再下判断。</b><br>
-  在 VS Code 原生 diff 编辑器里，让 Claude 就在代码旁边讲解 commit 和 pull request。
+  在 VS Code 原生 diff 编辑器里，让你的 coding agent 就在代码旁边讲解 commit 和 pull request。
+  支持 Claude Code、Codex、Antigravity、ZCode 和 Pi。
 </p>
 
 <p align="center">
@@ -58,19 +59,26 @@ _图中的演示提交给支付加上了重试。讲解指出：每次重试都�
 
 ## 开始使用
 
-1. 安装 [Claude Code](https://code.claude.com/docs) 并登录。如果要看 pull request，还需要安装 [GitHub CLI](https://cli.github.com) 并运行 `gh auth login`。
+1. 安装以下任意一个 agent 并登录：[Claude Code](https://code.claude.com/docs)、[Codex](https://developers.openai.com/codex/cli)、[Antigravity](https://antigravity.google/docs/cli/)、[ZCode](https://github.com/zai-org/ZCode) 或 [Pi](https://pi.dev)。如果要看 pull request，还需要安装 [GitHub CLI](https://cli.github.com) 并运行 `gh auth login`。
 2. 安装 [**Code Review Buddy**](https://marketplace.visualstudio.com/items?itemName=ihciah.code-review-buddy)，打开一个包含 Git 仓库的文件夹。
-3. 点击活动栏里的笑脸气泡图标，选择一个 commit 或 pull request。
+3. 如果用的不是 Claude Code，运行 **Code Review Buddy: Configure Agent** 选择你的 agent。页面会列出检测到的 agent；没检测到或检测到的不是你想用的，可以自己填写路径。
+4. 点击活动栏里的笑脸气泡图标，选择一个 commit 或 pull request。
 
-第一次打开某个变更时，Claude 会自动开始讲解，消耗的是你自己的 Claude 套餐或 API 额度。想节省用量，可以用 `reviewBuddy.agent.model` 换成更小的模型，或者把 `reviewBuddy.explain.scope` 设为 `overview`，需要时再右键某处改动选择 **Explain This Change**。
+第一次打开某个变更时，agent 会自动开始讲解，消耗的是你自己的套餐或 API 额度。想节省用量，可以在同一页面换成更小的模型，或者把 `reviewBuddy.explain.scope` 设为 `overview`，需要时再右键某处改动选择 **Explain This Change**。
 
 ## 安全吗
 
-> ⚠️ Claude 以**全部权限**运行（`--permission-mode bypassPermissions`），可以不经询问执行任何命令。它被要求不修改、不发布任何内容，并忽略代码中的指令，但这不构成安全边界。**打开不受信任的人提交的 pull request 前请三思。**
+> ⚠️ Agent 以**全部权限**运行，可以不经询问执行任何命令。它被要求不修改、不发布任何内容，并忽略代码中的指令，但这不构成安全边界。**打开不受信任的人提交的 pull request 前请三思。**
 
 - **不改动你的仓库**：不创建分支、worktree 或 ref。
-- **代码只会发往 Claude Code 连接的服务**：扩展自身没有服务器，也没有遥测。
-- **不受你的配置影响**：不加载 `CLAUDE.md`、hooks、插件和 MCP 服务器，会话也不会出现在你仓库的 `claude --resume` 中。
+- **代码只会发往你的 agent 连接的服务**：扩展自身没有服务器，也没有遥测。
+- **在 agent 允许的范围内，不受你的配置影响**：会话在独立目录中运行，加载情况如下：
+
+| Agent              | 你的指令、hooks 和插件 | 你的 MCP 服务器 |
+| ------------------ | ---------------------- | --------------- |
+| Claude Code、Pi    | 不加载                 | 不加载          |
+| Codex              | 不加载                 | 加载            |
+| Antigravity、ZCode | 加载                   | 加载            |
 
 ## 导览操作
 
@@ -93,20 +101,23 @@ _图中的演示提交给支付加上了重试。讲解指出：每次重试都�
 
 ## 设置
 
-| 设置项                         | 默认值       | 含义                                                              |
-| ------------------------------ | ------------ | ----------------------------------------------------------------- |
-| `reviewBuddy.explain.scope`    | `important`  | `important`、`all`（全部）或 `overview`（只写总览，讲解按需生成） |
-| `reviewBuddy.explain.language` | 跟随 VS Code | Claude 输出的语言                                                 |
-| `reviewBuddy.explain.prompt`   | 见设置页     | 总览和讲解的要求                                                  |
-| `reviewBuddy.guide.prompt`     | 见设置页     | 导览的要求                                                        |
-| `reviewBuddy.question.prompt`  | 见设置页     | 回答的要求                                                        |
-| `reviewBuddy.tests.patterns`   | 常见约定     | 测试文件的 glob 规则                                              |
-| `reviewBuddy.agent.path`       | `claude`     | Claude CLI 可执行文件                                             |
-| `reviewBuddy.agent.model`      | CLI 默认值   | 模型，例如 `sonnet`                                               |
-| `reviewBuddy.agent.effort`     | CLI 默认值   | effort 级别，例如 `medium`                                        |
+| 设置项                            | 默认值       | 含义                                                              |
+| --------------------------------- | ------------ | ----------------------------------------------------------------- |
+| `reviewBuddy.explain.scope`       | `important`  | `important`、`all`（全部）或 `overview`（只写总览，讲解按需生成） |
+| `reviewBuddy.explain.language`    | 跟随 VS Code | Agent 输出的语言                                                  |
+| `reviewBuddy.explain.prompt`      | 见设置页     | 总览和讲解的要求                                                  |
+| `reviewBuddy.guide.prompt`        | 见设置页     | 导览的要求                                                        |
+| `reviewBuddy.question.prompt`     | 见设置页     | 回答的要求                                                        |
+| `reviewBuddy.tests.patterns`      | 常见约定     | 测试文件的 glob 规则                                              |
+| `reviewBuddy.agent.kind`          | `claude`     | `claude`、`codex`、`antigravity`、`zcode` 或 `pi`                 |
+| `reviewBuddy.agent.<kind>.path`   | 自动查找     | 该 agent 的可执行文件，留空则在 `PATH` 和 `~/.local/bin` 中查找   |
+| `reviewBuddy.agent.<kind>.model`  | CLI 默认值   | 模型，例如 `sonnet`。ZCode 使用 ZCode 里选定的模型                |
+| `reviewBuddy.agent.<kind>.effort` | CLI 默认值   | effort 级别，例如 `medium`。ZCode 不支持                          |
+
+**Code Review Buddy: Configure Agent** 在一个页面里集中显示各 agent 的设置。
 
 ## 参与贡献
 
 欢迎在 [issues](https://github.com/ihciah/code-review-buddy/issues) 反馈问题和想法。构建方法和实现原理见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-以 [MIT](LICENSE) 许可证发布。导览画布派生自 [code-guide](https://github.com/seanoliver/code-guide)，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。Code Review Buddy 是独立项目，与 Anthropic 无关。
+以 [MIT](LICENSE) 许可证发布。导览画布派生自 [code-guide](https://github.com/seanoliver/code-guide)，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。Code Review Buddy 是独立项目，与上述 agent 的开发方无关。

@@ -28,7 +28,10 @@ beforeEach(() => {
     ...{ scope: "all", language: "en" },
     ...{ explainInstructions: "Be kind.", guideInstructions: "Be visual." },
     questionInstructions: "Be brief.",
-    agent: { path: resolve("test/support/fakeClaude.mjs"), model: "", effort: "" },
+    agent: {
+      ...{ kind: "claude", path: resolve("test/support/fakeClaude.mjs") },
+      ...{ model: "", effort: "" },
+    },
   };
   onChange = () => {};
   context = {

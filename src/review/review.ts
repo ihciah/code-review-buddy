@@ -1,4 +1,4 @@
-import type { GitHub } from "../adapters/github";
+import type { Forge } from "../adapters/forge";
 import {
   digest,
   type Explanations,
@@ -15,7 +15,7 @@ import { Store } from "./store";
 import { Subject, type SubjectContext, type SubjectRecord } from "./subject";
 
 export interface ReviewContext extends SubjectContext {
-  github: GitHub;
+  forge: Forge;
 }
 
 type ReviewRecord = SubjectRecord & Explanations;
@@ -29,6 +29,7 @@ export class Review extends Subject<ReviewRecord> {
     /** Reads what the target is right now. */
     private readonly load: () => Promise<Change>,
     private current: Change,
+    private readonly forge: Forge,
     context: ReviewContext,
     store: Store<ReviewRecord>,
     record: ReviewRecord,
@@ -37,12 +38,15 @@ export class Review extends Subject<ReviewRecord> {
   }
 
   static async open(target: ReviewTarget, context: ReviewContext): Promise<Review> {
-    const { repo, storage } = context;
+    const { repo, storage, forge } = context;
     const name = target.kind === "commit" ? `commit-${target.sha}` : `pr-${target.number}`;
     const store = new Store<ReviewRecord>(storage, repo.root, name);
     const load = () => resolve(target, context);
     const [change, record] = await Promise.all([load(), store.load()]);
-    const review = new Review(target, load, change, context, store, { hunks: {}, ...record });
+    const review = new Review(target, load, change, forge, context, store, {
+      hunks: {},
+      ...record,
+    });
     await review.discussions.locate(change);
     return review;
   }
@@ -120,15 +124,15 @@ export class Review extends Subject<ReviewRecord> {
   }
 
   protected describe(): string {
-    return describeChange(this.target, this.current, this.repo.root);
+    return describeChange(this.target, this.current, this.repo.root, this.forge);
   }
 }
 
-async function resolve(target: ReviewTarget, { repo, github }: ReviewContext): Promise<Change> {
+async function resolve(target: ReviewTarget, { repo, forge }: ReviewContext): Promise<Change> {
   if (target.kind === "pullRequest") {
-    const { title, base, head } = await github.resolve(target.number);
+    const { title, base, head } = await forge.resolve(target.number);
     const files = await repo.diff({ base, head });
-    return { title: `#${target.number} ${title}`, base, head, files };
+    return { title: `${forge.sign}${target.number} ${title}`, base, head, files };
   }
   const commit = await repo.commit(target.sha);
   const revisions = await repo.commitRevisions(commit);

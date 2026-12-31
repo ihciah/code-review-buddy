@@ -1,7 +1,7 @@
 {
   "name": "code-review-buddy",
   "displayName": "Code Review Buddy",
-  "description": "Understand a commit or pull request faster: native diffs with AI explanations next to the code.",
+  "description": "Understand a commit or pull request faster: native diffs with AI explanations next to the code. For GitHub and GitLab.",
   "version": "0.1.1",
   "publisher": "ihciah",
   "private": true,
@@ -30,6 +30,8 @@
   "keywords": [
     "code review",
     "pull request",
+    "merge request",
+    "gitlab",
     "diff",
     "claude",
     "codex",
@@ -50,7 +52,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false,
-      "description": "Code Review Buddy runs git, gh and the CLI of a coding agent on the repository."
+      "description": "Code Review Buddy runs git, gh, glab and the CLI of a coding agent on the repository."
     },
     "virtualWorkspaces": false
   },
@@ -584,6 +586,14 @@
             "**/*{Test,Tests}.{java,kt,cs,swift}"
           ],
           "description": "Glob patterns, relative to the repository root, of files treated as test code."
+        },
+        "reviewBuddy.gitlab.hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Hosts of your own GitLab servers, for example `git.example.com`. Not needed if the host contains `gitlab`. Merge requests are read with the [GitLab CLI](https://docs.gitlab.com/cli/)."
         },
         "reviewBuddy.agent.kind": {
           "type": "string",

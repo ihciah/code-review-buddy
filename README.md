@@ -51,7 +51,7 @@ Select code and choose **Ask About This Code**, or click the **+** beside a line
 
 ### 🔎 Everything around it
 
-- **Any commit, any pull request.** Browse the commit graph, search by message, author or hash, or open a pull request by number.
+- **Any commit, any pull request.** Browse the commit graph, search by message, author or hash, or open a pull request by number. GitLab merge requests work the same way.
 - **Native diffs.** Your theme, font and shortcuts. **Open File** takes you to the file on disk, with go to definition and editing.
 - **Tests out of the way.** One click hides test code.
 - **Only what is new.** After a push or a rebase, only the parts that really changed need a new explanation.
@@ -59,7 +59,7 @@ Select code and choose **Ask About This Code**, or click the **+** beside a line
 
 ## Get started
 
-1. Install one of these agents and sign in: [Claude Code](https://code.claude.com/docs), [Codex](https://developers.openai.com/codex/cli), [Antigravity](https://antigravity.google/docs/cli/), [ZCode](https://github.com/zai-org/ZCode) or [Pi](https://pi.dev). For pull requests, also install the [GitHub CLI](https://cli.github.com) and run `gh auth login`.
+1. Install one of these agents and sign in: [Claude Code](https://code.claude.com/docs), [Codex](https://developers.openai.com/codex/cli), [Antigravity](https://antigravity.google/docs/cli/), [ZCode](https://github.com/zai-org/ZCode) or [Pi](https://pi.dev). For pull requests, also install the [GitHub CLI](https://cli.github.com) and run `gh auth login`. For GitLab merge requests, install the [GitLab CLI](https://docs.gitlab.com/cli/) and run `glab auth login`.
 2. Install [**Code Review Buddy**](https://marketplace.visualstudio.com/items?itemName=ihciah.code-review-buddy) and open a folder with a Git repository.
 3. Unless you use Claude Code, run **Code Review Buddy: Configure Agent** and choose your agent. The page shows which ones it found. If it found the wrong executable or none, enter the path.
 4. Click the smiling speech bubble in the activity bar and select a commit or a pull request.
@@ -109,6 +109,7 @@ The first time you open a change, the agent starts to explain it. This uses your
 | `reviewBuddy.guide.prompt`        | see settings        | Instructions for guides                                                   |
 | `reviewBuddy.question.prompt`     | see settings        | Instructions for answers                                                  |
 | `reviewBuddy.tests.patterns`      | common conventions  | Globs of test files                                                       |
+| `reviewBuddy.gitlab.hosts`        | none                | Hosts of your own GitLab servers, unless they contain `gitlab`            |
 | `reviewBuddy.agent.kind`          | `claude`            | `claude`, `codex`, `antigravity`, `zcode` or `pi`                         |
 | `reviewBuddy.agent.<kind>.path`   | found automatically | Executable of that agent. Empty looks in the `PATH` and in `~/.local/bin` |
 | `reviewBuddy.agent.<kind>.model`  | CLI default         | Model, for example `sonnet`. ZCode uses the one chosen in ZCode           |

@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
+import { forgeOf } from "../adapters/forge";
 import type { GitRepo } from "../adapters/git";
-import { GitHub } from "../adapters/github";
 import { isEmpty } from "../core/explanations";
 import type { Change, FileChange, ReviewTarget } from "../core/model";
 import { placeNotes } from "../core/notes";
@@ -13,7 +13,7 @@ import type { GeneratedDocuments } from "./documents";
 import { reportErrors } from "./errors";
 import type { GuideController } from "./guideController";
 import type { NoteItem, NotesView } from "./notesView";
-import { testPatterns } from "./settings";
+import { gitlabHosts, testPatterns } from "./settings";
 import { subjectContext } from "./subjectContext";
 
 const HIDE_TESTS_KEY = "tests.hidden";
@@ -165,9 +165,9 @@ export class ReviewController {
     );
   }
 
-  private load(repo: GitRepo, target: ReviewTarget): Promise<Review> {
+  private async load(repo: GitRepo, target: ReviewTarget): Promise<Review> {
     const context = subjectContext(repo, this.storage, () => this.render());
-    return Review.open(target, { ...context, github: new GitHub(repo) });
+    return Review.open(target, { ...context, forge: await forgeOf(repo, gitlabHosts()) });
   }
 
   /** Makes all views follow new pushes, unless the user opened another review meanwhile. */

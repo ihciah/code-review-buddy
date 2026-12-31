@@ -239,6 +239,12 @@
         "icon": "$(question)"
       },
       {
+        "command": "reviewBuddy.refreshGuide",
+        "title": "Refresh Guide",
+        "category": "Code Review Buddy",
+        "icon": "$(sync)"
+      },
+      {
         "command": "reviewBuddy.recreateGuide",
         "title": "Write the Guide Again",
         "category": "Code Review Buddy"
@@ -343,6 +349,11 @@
           "command": "reviewBuddy.openCanvas",
           "when": "view == reviewBuddy.guide && reviewBuddy.guideAvailable",
           "group": "navigation@1"
+        },
+        {
+          "command": "reviewBuddy.refreshGuide",
+          "when": "view == reviewBuddy.guide && reviewBuddy.guideActive && !reviewBuddy.guideRunning",
+          "group": "navigation@2"
         },
         {
           "command": "reviewBuddy.askQuestion",
@@ -454,6 +465,10 @@
         {
           "command": "reviewBuddy.askQuestion",
           "when": "workbenchState != empty && !reviewBuddy.guideRunning"
+        },
+        {
+          "command": "reviewBuddy.refreshGuide",
+          "when": "reviewBuddy.guideActive && !reviewBuddy.guideRunning"
         },
         {
           "command": "reviewBuddy.recreateGuide",

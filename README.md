@@ -101,19 +101,19 @@ The first time you open a change, the agent starts to explain it. This uses your
 
 ## Settings
 
-| Setting                           | Default             | Meaning                                                                   |
-| --------------------------------- | ------------------- | ------------------------------------------------------------------------- |
-| `reviewBuddy.explain.scope`       | `important`         | `important`, `all`, or `overview` (notes on demand only)                  |
-| `reviewBuddy.explain.language`    | VS Code's language  | Language of everything the agent writes                                   |
-| `reviewBuddy.explain.prompt`      | see settings        | Instructions for the overview and the notes                               |
-| `reviewBuddy.guide.prompt`        | see settings        | Instructions for guides                                                   |
-| `reviewBuddy.question.prompt`     | see settings        | Instructions for answers                                                  |
-| `reviewBuddy.tests.patterns`      | common conventions  | Globs of test files                                                       |
-| `reviewBuddy.gitlab.hosts`        | none                | Hosts of your own GitLab servers, unless they contain `gitlab`            |
-| `reviewBuddy.agent.kind`          | `claude`            | `claude`, `codex`, `antigravity`, `zcode` or `pi`                         |
-| `reviewBuddy.agent.<kind>.path`   | found automatically | Executable of that agent. Empty looks in the `PATH` and in `~/.local/bin` |
-| `reviewBuddy.agent.<kind>.model`  | CLI default         | Model, for example `sonnet`. ZCode uses the one chosen in ZCode           |
-| `reviewBuddy.agent.<kind>.effort` | CLI default         | Effort level, for example `medium`. Not for ZCode                         |
+| Setting                           | Default             | Meaning                                                                                                             |
+| --------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `reviewBuddy.explain.scope`       | `important`         | `important`, `all`, or `overview` (notes on demand only)                                                            |
+| `reviewBuddy.explain.language`    | VS Code's language  | Language of everything the agent writes                                                                             |
+| `reviewBuddy.explain.prompt`      | see settings        | Instructions for the overview and the notes                                                                         |
+| `reviewBuddy.guide.prompt`        | see settings        | Instructions for guides                                                                                             |
+| `reviewBuddy.question.prompt`     | see settings        | Instructions for answers                                                                                            |
+| `reviewBuddy.tests.patterns`      | common conventions  | Globs of test files                                                                                                 |
+| `reviewBuddy.gitlab.hosts`        | none                | Hosts of your own GitLab servers, unless they contain `gitlab`. Include the port if you signed in to `glab` with it |
+| `reviewBuddy.agent.kind`          | `claude`            | `claude`, `codex`, `antigravity`, `zcode` or `pi`                                                                   |
+| `reviewBuddy.agent.<kind>.path`   | found automatically | Executable of that agent. Empty looks in the `PATH` and in `~/.local/bin`                                           |
+| `reviewBuddy.agent.<kind>.model`  | CLI default         | Model, for example `sonnet`. ZCode uses the one chosen in ZCode                                                     |
+| `reviewBuddy.agent.<kind>.effort` | CLI default         | Effort level, for example `medium`. Not for ZCode                                                                   |
 
 **Code Review Buddy: Configure Agent** shows the settings of the agents on one page.
 

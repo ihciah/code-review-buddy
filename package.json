@@ -593,7 +593,7 @@
             "type": "string"
           },
           "default": [],
-          "markdownDescription": "Hosts of your own GitLab servers, for example `git.example.com`. Not needed if the host contains `gitlab`. Merge requests are read with the [GitLab CLI](https://docs.gitlab.com/cli/)."
+          "markdownDescription": "Hosts of your own GitLab servers, for example `git.example.com`. Not needed if the host contains `gitlab`. If you signed in to `glab` with a port, include it, for example `git.example.com:8443`. Merge requests are read with the [GitLab CLI](https://docs.gitlab.com/cli/)."
         },
         "reviewBuddy.agent.kind": {
           "type": "string",

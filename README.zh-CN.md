@@ -101,19 +101,19 @@ _图中的演示提交给支付加上了重试。讲解指出：每次重试都�
 
 ## 设置
 
-| 设置项                            | 默认值       | 含义                                                              |
-| --------------------------------- | ------------ | ----------------------------------------------------------------- |
-| `reviewBuddy.explain.scope`       | `important`  | `important`、`all`（全部）或 `overview`（只写总览，讲解按需生成） |
-| `reviewBuddy.explain.language`    | 跟随 VS Code | Agent 输出的语言                                                  |
-| `reviewBuddy.explain.prompt`      | 见设置页     | 总览和讲解的要求                                                  |
-| `reviewBuddy.guide.prompt`        | 见设置页     | 导览的要求                                                        |
-| `reviewBuddy.question.prompt`     | 见设置页     | 回答的要求                                                        |
-| `reviewBuddy.tests.patterns`      | 常见约定     | 测试文件的 glob 规则                                              |
-| `reviewBuddy.gitlab.hosts`        | 无           | 自建 GitLab 的域名，域名里包含 `gitlab` 时无需填写                |
-| `reviewBuddy.agent.kind`          | `claude`     | `claude`、`codex`、`antigravity`、`zcode` 或 `pi`                 |
-| `reviewBuddy.agent.<kind>.path`   | 自动查找     | 该 agent 的可执行文件，留空则在 `PATH` 和 `~/.local/bin` 中查找   |
-| `reviewBuddy.agent.<kind>.model`  | CLI 默认值   | 模型，例如 `sonnet`。ZCode 使用 ZCode 里选定的模型                |
-| `reviewBuddy.agent.<kind>.effort` | CLI 默认值   | effort 级别，例如 `medium`。ZCode 不支持                          |
+| 设置项                            | 默认值       | 含义                                                                                   |
+| --------------------------------- | ------------ | -------------------------------------------------------------------------------------- |
+| `reviewBuddy.explain.scope`       | `important`  | `important`、`all`（全部）或 `overview`（只写总览，讲解按需生成）                      |
+| `reviewBuddy.explain.language`    | 跟随 VS Code | Agent 输出的语言                                                                       |
+| `reviewBuddy.explain.prompt`      | 见设置页     | 总览和讲解的要求                                                                       |
+| `reviewBuddy.guide.prompt`        | 见设置页     | 导览的要求                                                                             |
+| `reviewBuddy.question.prompt`     | 见设置页     | 回答的要求                                                                             |
+| `reviewBuddy.tests.patterns`      | 常见约定     | 测试文件的 glob 规则                                                                   |
+| `reviewBuddy.gitlab.hosts`        | 无           | 自建 GitLab 的域名，包含 `gitlab` 时无需填写。如果登录 `glab` 时带了端口，这里也要带上 |
+| `reviewBuddy.agent.kind`          | `claude`     | `claude`、`codex`、`antigravity`、`zcode` 或 `pi`                                      |
+| `reviewBuddy.agent.<kind>.path`   | 自动查找     | 该 agent 的可执行文件，留空则在 `PATH` 和 `~/.local/bin` 中查找                        |
+| `reviewBuddy.agent.<kind>.model`  | CLI 默认值   | 模型，例如 `sonnet`。ZCode 使用 ZCode 里选定的模型                                     |
+| `reviewBuddy.agent.<kind>.effort` | CLI 默认值   | effort 级别，例如 `medium`。ZCode 不支持                                               |
 
 **Code Review Buddy: Configure Agent** 在一个页面里集中显示各 agent 的设置。
 

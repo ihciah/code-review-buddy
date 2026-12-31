@@ -1,7 +1,8 @@
 import * as vscode from "vscode";
 import { AgentNotFoundError } from "../adapters/agents/agent";
+import { t } from "../core/l10n";
 
-const CONFIGURE = "Configure Agent";
+const CONFIGURE = t("Configure Agent");
 
 /** Shows a failure to the user instead of losing it in the extension host log. */
 export async function reportErrors(work: Promise<unknown>): Promise<void> {

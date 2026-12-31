@@ -1,16 +1,17 @@
 import { posix } from "node:path";
 import * as vscode from "vscode";
+import { t } from "../core/l10n";
 import type { FileChange, FileStatus } from "../core/model";
 import { AgentTree, type TreeNode } from "./agentTree";
 
 const SCHEME = "review-buddy-file";
 const STATUS: Record<FileStatus, [name: string, color: string]> = {
-  A: ["Added", "gitDecoration.addedResourceForeground"],
-  C: ["Copied", "gitDecoration.addedResourceForeground"],
-  D: ["Deleted", "gitDecoration.deletedResourceForeground"],
-  M: ["Modified", "gitDecoration.modifiedResourceForeground"],
-  R: ["Renamed", "gitDecoration.renamedResourceForeground"],
-  T: ["Type changed", "gitDecoration.modifiedResourceForeground"],
+  A: [t("Added"), "gitDecoration.addedResourceForeground"],
+  C: [t("Copied"), "gitDecoration.addedResourceForeground"],
+  D: [t("Deleted"), "gitDecoration.deletedResourceForeground"],
+  M: [t("Modified"), "gitDecoration.modifiedResourceForeground"],
+  R: [t("Renamed"), "gitDecoration.renamedResourceForeground"],
+  T: [t("Type changed"), "gitDecoration.modifiedResourceForeground"],
 };
 
 export interface ListedFile {
@@ -56,16 +57,16 @@ export class ChangesView implements vscode.FileDecorationProvider {
 
   private toNodes(files: ListedFile[]): TreeNode[] {
     const icon = new vscode.ThemeIcon("book");
-    const overview = { label: "Overview", icon, command: this.showOverview };
+    const overview = { label: t("Overview"), icon, command: this.showOverview };
     return [overview, ...files.map((listed) => this.toNode(listed))];
   }
 
   private toNode({ file, isTest }: ListedFile): TreeNode {
     const directory = posix.dirname(file.path);
-    const counts = file.binary ? "binary" : `+${file.additions} −${file.deletions}`;
+    const counts = file.binary ? t("binary") : `+${file.additions} −${file.deletions}`;
     return {
       label: posix.basename(file.path),
-      description: [counts, isTest && "test", directory !== "." && directory]
+      description: [counts, isTest && t("test"), directory !== "." && directory]
         .filter(Boolean)
         .join(" · "),
       tooltip: file.oldPath === file.path ? file.path : `${file.oldPath} → ${file.path}`,
@@ -88,6 +89,7 @@ function isSameList(a: ListedFile[] | undefined, b: ListedFile[] | undefined): b
 
 function summarize({ files, hiddenTests }: ChangesState): string {
   const total = (key: "additions" | "deletions") => files.reduce((sum, f) => sum + f.file[key], 0);
-  const hidden = hiddenTests > 0 ? `, ${hiddenTests} hidden` : "";
-  return `+${total("additions")} −${total("deletions")} · files: ${files.length}${hidden}`;
+  const hidden = hiddenTests > 0 ? t(", {0} hidden", hiddenTests) : "";
+  const count = t("files: {0}", files.length);
+  return `+${total("additions")} −${total("deletions")} · ${count}${hidden}`;
 }

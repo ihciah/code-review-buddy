@@ -14,14 +14,17 @@ export function loadPage(
   const source = webview.cspSource;
   // The graph and the guide position their content with inline styles.
   const csp = `default-src 'none'; script-src ${source}; style-src ${source} 'unsafe-inline'`;
+  const translations = JSON.stringify(vscode.l10n.bundle ?? {})
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;");
   webview.html = `<!DOCTYPE html>
-<html lang="en">
+<html lang="${vscode.env.language}">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="${csp}">
   <link rel="stylesheet" href="${asset("css")}">
 </head>
-<body>
+<body data-l10n="${translations}">
   ${body}
   <script src="${asset("js")}"></script>
 </body>

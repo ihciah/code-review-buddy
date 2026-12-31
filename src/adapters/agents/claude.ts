@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { t } from "../../core/l10n";
 import {
   type Agent,
   type AgentOptions,
@@ -88,7 +89,7 @@ function follow({ type, content_block, delta }: StreamEvent, partial: PartialAns
 }
 
 function describeResult(result: Result): Error {
-  const message = result.errors?.join("\n") || result.result || "The agent returned no answer.";
+  const message = result.errors?.join("\n") || result.result || t("The agent returned no answer.");
   return message.startsWith("No conversation found")
     ? new SessionNotFoundError(message)
     : new Error(message);

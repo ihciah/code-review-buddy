@@ -8,7 +8,9 @@ import {
   type PlacedGuide,
   type PlacedLink,
   placeGuide,
+  ROLE_NAMES,
 } from "../core/guide";
+import { t } from "../core/l10n";
 import type { Change } from "../core/model";
 import { CodeQuestion } from "../review/question";
 import type { Subject } from "../review/subject";
@@ -99,9 +101,9 @@ export class GuideController {
 
   async ask(repo: GitRepo): Promise<void> {
     const text = await vscode.window.showInputBox({
-      title: "Ask How Something Works",
-      placeHolder: "How does a failed login get back to the login page?",
-      prompt: "The answer is a guide through the code of the current commit.",
+      title: t("Ask How Something Works"),
+      placeHolder: t("How does a failed login get back to the login page?"),
+      prompt: t("The answer is a guide through the code of the current commit."),
     });
     if (!text?.trim()) return;
     const request = {};
@@ -195,9 +197,9 @@ export class GuideController {
 
 function describeStatus({ subject, guide }: View): string | undefined {
   if (!guide) return undefined;
-  if (!subject.isGuideCurrent) return "The guide is out of date. Refresh to update it.";
+  if (!subject.isGuideCurrent) return t("The guide is out of date. Refresh to update it.");
   const { dropped } = guide;
-  return dropped > 0 ? `Left out ${dropped} callouts that do not match the code.` : undefined;
+  return dropped > 0 ? t("Left out {0} callouts that do not match the code.", dropped) : undefined;
 }
 
 async function loadView(subject: Subject): Promise<View> {
@@ -234,7 +236,7 @@ function placeThreads({ guide, files, opened }: View): ThreadItem[] {
     key: callout.id,
     uri: files.uri(callout.path),
     range: callout,
-    label: callout.gotcha ? `${callout.role} · gotcha` : callout.role,
+    label: [ROLE_NAMES[callout.role], ...(callout.gotcha ? [t("gotcha")] : [])].join(" · "),
     comments: [{ body: renderCallout(callout, guide) }],
     expanded: contains(callout, opened.path, opened.line),
   }));
@@ -250,7 +252,7 @@ function renderCallout(callout: PlacedCallout, guide: PlacedGuide): vscode.Markd
     if (link.to === callout.id) return [`← ${link.label}: ${renderEnd(link, "source", guide)}`];
     return [];
   });
-  const canvas = `[Show on the canvas](${commandUri(OPEN_CANVAS, callout.id)})`;
+  const canvas = `[${t("Show on the canvas")}](${commandUri(OPEN_CANVAS, callout.id)})`;
   const body = new vscode.MarkdownString(
     [`**${callout.title}**`, callout.body, [...links, canvas].join("  \n")].join("\n\n"),
   );

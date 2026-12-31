@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { GitRepo } from "../adapters/git";
+import { t } from "../core/l10n";
 
 /** The parts of the built-in Git extension's API that are used here. */
 interface GitApi {
@@ -26,7 +27,7 @@ export class Repositories {
 
   static async create(subscriptions: vscode.Disposable[]): Promise<Repositories> {
     const git = vscode.extensions.getExtension("vscode.git");
-    if (!git) throw new Error("The built-in Git extension is disabled.");
+    if (!git) throw new Error(t("The built-in Git extension is disabled."));
     return new Repositories((await git.activate()).getAPI(1), subscriptions);
   }
 
@@ -40,7 +41,7 @@ export class Repositories {
 
   async pick(): Promise<void> {
     const root = await vscode.window.showQuickPick(this.roots(), {
-      placeHolder: "Repository to review",
+      placeHolder: t("Repository to review"),
     });
     if (root) this.select(root);
   }

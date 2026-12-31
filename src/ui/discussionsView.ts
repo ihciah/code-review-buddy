@@ -1,6 +1,7 @@
 import { join, relative } from "node:path";
 import * as vscode from "vscode";
 import type { Discussion, Exchange, Passage } from "../core/discussions";
+import { t } from "../core/l10n";
 import type { State } from "../review/discussions";
 import type { Subject } from "../review/subject";
 import { parseRevisionUri, revisionUri } from "./documents";
@@ -14,11 +15,14 @@ interface Entry {
 
 /** Lets the reviewer ask about code in editors. The answers appear below it. */
 export class DiscussionsView implements vscode.Disposable {
-  private readonly threads = new Threads("reviewBuddy.discussions", "Code Review Buddy Questions");
+  private readonly threads = new Threads(
+    "reviewBuddy.discussions",
+    t("Code Review Buddy Questions"),
+  );
   private readonly subjects: Partial<Record<"review" | "guide", Subject>> = {};
 
   constructor() {
-    this.threads.controller.options = { placeHolder: "Ask about this code" };
+    this.threads.controller.options = { placeHolder: t("Ask about this code") };
     this.threads.controller.commentingRangeProvider = {
       provideCommentingRanges: ({ uri, lineCount }) =>
         parseRevisionUri(uri) ? [new vscode.Range(0, 0, lineCount - 1, 0)] : [],
@@ -37,8 +41,8 @@ export class DiscussionsView implements vscode.Disposable {
     if (!document || !selection) return;
     this.find(document.uri); // Complains before the question is typed.
     const question = await vscode.window.showInputBox({
-      title: "Ask About This Code",
-      placeHolder: "Can this be called twice?",
+      title: t("Ask About This Code"),
+      placeHolder: t("Can this be called twice?"),
     });
     await this.start(document, selection, question);
   }
@@ -88,7 +92,7 @@ export class DiscussionsView implements vscode.Disposable {
       const place = subject && placeOf(uri, subject);
       if (place) return { subject, place };
     }
-    throw new Error("Open the commit, pull request or guide that this code belongs to first.");
+    throw new Error(t("Open the commit, pull request or guide that this code belongs to first."));
   }
 
   private entries(): Entry[] {
@@ -136,10 +140,12 @@ function toThread({ subject, discussion }: Entry): ThreadItem {
   const { id, passage, exchanges } = discussion;
   const { line, endLine } = passage;
   const state = subject.discussions.stateOf(discussion);
-  const lines = line === endLine ? `line ${line + 1}` : `lines ${line + 1}–${endLine + 1}`;
   return {
     ...{ key: id, uri: uriOf(passage, subject), range: passage, expanded: true },
-    label: `Question about ${lines}`,
+    label:
+      line === endLine
+        ? t("Question about line {0}", line + 1)
+        : t("Question about lines {0}–{1}", line + 1, endLine + 1),
     comments: exchanges.flatMap((exchange, i) =>
       toComments(exchange, i === exchanges.length - 1 ? state : "done"),
     ),
@@ -148,14 +154,14 @@ function toThread({ subject, discussion }: Entry): ThreadItem {
 }
 
 const PROGRESS: Record<State, string> = {
-  waiting: "$(loading~spin) Waiting for the agent to finish its current work",
-  answering: "$(loading~spin) Working on it",
+  waiting: `$(loading~spin) ${t("Waiting for the agent to finish its current work")}`,
+  answering: `$(loading~spin) ${t("Working on it")}`,
   done: "",
 };
 
 function toComments({ question, answer }: Exchange, state: State): ThreadComment[] {
-  const text = answer ?? (state === "done" ? "_No answer._" : "");
+  const text = answer ?? (state === "done" ? `_${t("No answer.")}_` : "");
   // One line whose height does not change, because it moves the code below.
   const body = new vscode.MarkdownString(`${text}\n\n${PROGRESS[state]}`, state !== "done");
-  return [{ author: "You", body: new vscode.MarkdownString(question) }, { body }];
+  return [{ author: t("You"), body: new vscode.MarkdownString(question) }, { body }];
 }

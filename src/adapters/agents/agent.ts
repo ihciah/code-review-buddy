@@ -1,3 +1,4 @@
+import { t } from "../../core/l10n";
 export type AgentOption = "path" | "model" | "effort";
 
 /** What the user chose for an agent. Whatever is empty is left to its CLI. */
@@ -33,7 +34,7 @@ export interface Agent {
 
 export class AgentNotFoundError extends Error {
   constructor(command: string) {
-    super(`Cannot run "${command}". Is it installed?`);
+    super(t('Cannot run "{0}". Is it installed?', command));
   }
 }
 

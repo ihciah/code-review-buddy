@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { SessionNotFoundError } from "../adapters/agents/agent";
 import { type AgentSettings, runAgent } from "../adapters/agents/registry";
 import type { GitRepo } from "../adapters/git";
+import { t } from "../core/l10n";
 import { type AgentAnswer, ANSWER_SCHEMA, HUNKS_FILE, SYSTEM_PROMPT } from "./prompt";
 
 /** A conversation to continue. Its setup cannot change, so another setup needs a new one. */
@@ -58,7 +59,7 @@ export class AgentSession {
       ...(question.signal ? [question.signal] : []),
     ]);
     if (signal.aborted) return undefined;
-    this.report(["Preparing the source snapshot"]);
+    this.report([t("Preparing the source snapshot")]);
     try {
       return await this.answer(question, signal);
     } catch (error) {

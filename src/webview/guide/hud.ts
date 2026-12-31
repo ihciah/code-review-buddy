@@ -1,4 +1,5 @@
-import type { PlacedCallout, Role } from "../../core/guide";
+import { type LinkKind, type PlacedCallout, ROLE_NAMES, type Role } from "../../core/guide";
+import { t } from "../../core/l10n";
 import { create, prose } from "../dom";
 import { fitScale, type Rect, type Size } from "./geometry";
 import { LEVELS, type Level } from "./levels";
@@ -6,21 +7,27 @@ import type { GuideModel } from "./model";
 
 export const MODIFIER = navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl";
 
-const LEVEL_NAMES: Record<Level, string> = { system: "System", snippets: "Snippets", code: "Code" };
-
-const ROLES: Record<Role, string> = {
-  core: "does what the guide is about",
-  supporting: "changes how the core runs",
-  plumbing: "passes things along",
-  contract: "types, schemas and APIs",
-  test: "pins the behavior",
+const LEVEL_NAMES: Record<Level, string> = {
+  system: t("System"),
+  snippets: t("Snippets"),
+  code: t("Code"),
 };
 
+const ROLES: Record<Role, string> = {
+  core: t("does what the guide is about"),
+  supporting: t("changes how the core runs"),
+  plumbing: t("passes things along"),
+  contract: t("types, schemas and APIs"),
+  test: t("pins the behavior"),
+};
+
+const KINDS: Record<LinkKind, string> = { call: t("call"), http: "http", data: t("data") };
+
 const HINTS = [
-  "Drag or scroll to pan",
-  `Pinch or ${MODIFIER}-scroll to zoom`,
-  `${MODIFIER}-click to go one level deeper, from Code into the editor`,
-  "Click an arrow or a chip to follow it",
+  t("Drag or scroll to pan"),
+  t("Pinch or {0}-scroll to zoom", MODIFIER),
+  t("{0}-click to go one level deeper, from Code into the editor", MODIFIER),
+  t("Click an arrow or a chip to follow it"),
 ];
 
 export interface HudActions {
@@ -57,7 +64,7 @@ export class InfoPanel {
       point.addEventListener("click", () => actions.frame(refs));
       return point;
     });
-    const toggle = button("–", "Collapse or expand", () => {
+    const toggle = button("–", t("Collapse or expand"), () => {
       this.isPinned = true;
       this.element.classList.toggle("collapsed");
     });
@@ -82,15 +89,15 @@ export class ZoomBar {
         button(LEVEL_NAMES[level], `${i + 1}`, () => actions.goToLevel(level)),
       );
     }
-    this.diff = button("Diff", "Show deleted lines (d)", () => actions.toggleDiff());
+    this.diff = button(t("Diff"), t("Show deleted lines (d)"), () => actions.toggleDiff());
     this.diff.hidden = !hasChanges;
     this.element.append(
       create("div", "segments", ...this.levels.values()),
       this.percentage,
       this.diff,
-      button("−", "Zoom out (-)", () => actions.zoomBy(1 / ZOOM_STEP)),
-      button("+", "Zoom in (+)", () => actions.zoomBy(ZOOM_STEP)),
-      button("Fit", "Show everything (0)", () => actions.goToLevel("system")),
+      button("−", t("Zoom out (-)"), () => actions.zoomBy(1 / ZOOM_STEP)),
+      button("+", t("Zoom in (+)"), () => actions.zoomBy(ZOOM_STEP)),
+      button(t("Fit"), t("Show everything (0)"), () => actions.goToLevel("system")),
     );
   }
 
@@ -118,11 +125,11 @@ export class TourBar {
     private readonly tour: PlacedCallout[],
     actions: HudActions,
   ) {
-    const steps = `${tour.length} step${tour.length === 1 ? "" : "s"}`;
-    this.start = button(`▶ Start tour · ${steps}`, "→", () => actions.goToStep(0));
-    this.previous = button("←", "Previous step (←)", () => actions.goToStep(this.step - 1));
-    this.next = button("→", "Next step (→)", () => actions.goToStep(this.step + 1));
-    this.exit = button("✕", "Leave the tour (Esc)", () => actions.goToStep(undefined));
+    const steps = t(tour.length === 1 ? "{0} step" : "{0} steps", tour.length);
+    this.start = button(`▶ ${t("Start tour")} · ${steps}`, "→", () => actions.goToStep(0));
+    this.previous = button("←", t("Previous step (←)"), () => actions.goToStep(this.step - 1));
+    this.next = button("→", t("Next step (→)"), () => actions.goToStep(this.step + 1));
+    this.exit = button("✕", t("Leave the tour (Esc)"), () => actions.goToStep(undefined));
     this.element.hidden = tour.length === 0;
     this.show(undefined);
   }
@@ -165,22 +172,22 @@ export function createLegend({ guide, changes }: GuideModel): HTMLElement {
   };
   const badges = [
     ...(guide.callouts.some(({ gotcha }) => gotcha)
-      ? [create("span", "badge gotcha", "gotcha")]
+      ? [create("span", "badge gotcha", t("gotcha"))]
       : []),
-    ...(Object.keys(changes).length > 0 ? [create("span", "badge changed", "changed")] : []),
+    ...(Object.keys(changes).length > 0 ? [create("span", "badge changed", t("changed"))] : []),
   ];
   return create(
     ...(["div", "panel legend"] as const),
     create(
       ...(["div", "keys"] as const),
-      ...roles.map((role) => create("span", "", swatch(role), role)),
+      ...roles.map((role) => create("span", "", swatch(role), ROLE_NAMES[role])),
       ...badges,
-      ...kinds.map((kind) => create("span", "", create("i", `stroke ${kind}`), kind)),
+      ...kinds.map((kind) => create("span", "", create("i", `stroke ${kind}`), KINDS[kind])),
     ),
     create(
       ...(["div", "details"] as const),
       ...roles.map((role) =>
-        create("div", "", swatch(role), create("b", "", role), ` ${ROLES[role]}`),
+        create("div", "", swatch(role), create("b", "", ROLE_NAMES[role]), ` ${ROLES[role]}`),
       ),
       ...HINTS.map((hint) => create("div", "meta", hint)),
     ),

@@ -1,4 +1,14 @@
+import { t } from "./l10n";
 export type Role = "core" | "supporting" | "plumbing" | "contract" | "test";
+export type LinkKind = "call" | "http" | "data";
+
+export const ROLE_NAMES: Record<Role, string> = {
+  core: t("core"),
+  supporting: t("supporting"),
+  plumbing: t("plumbing"),
+  contract: t("contract"),
+  test: t("test"),
+};
 
 /** An explanation attached to a piece of code. */
 export interface Callout {
@@ -21,7 +31,7 @@ export interface GuideLink {
   to: string;
   /** Text copied from the line where it happens, if that is not the first line of `from`. */
   at?: string;
-  kind: "call" | "http" | "data";
+  kind: LinkKind;
   label: string;
 }
 

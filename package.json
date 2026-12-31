@@ -1,7 +1,7 @@
 {
   "name": "code-review-buddy",
   "displayName": "Code Review Buddy",
-  "description": "Understand a commit or pull request faster: native diffs with AI explanations next to the code.",
+  "description": "%description%",
   "version": "0.1.1",
   "publisher": "ihciah",
   "private": true,
@@ -38,6 +38,7 @@
     "git graph"
   ],
   "main": "./dist/extension.js",
+  "l10n": "./l10n",
   "activationEvents": [
     "onFileSystem:review-buddy"
   ],
@@ -50,7 +51,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false,
-      "description": "Code Review Buddy runs git, gh and the CLI of a coding agent on the repository."
+      "description": "%untrustedWorkspaces%"
     },
     "virtualWorkspaces": false
   },
@@ -68,23 +69,23 @@
       "reviewBuddy": [
         {
           "id": "reviewBuddy.graph",
-          "name": "Commits",
+          "name": "%view.graph%",
           "type": "webview",
           "when": "workbenchState != empty"
         },
         {
           "id": "reviewBuddy.pullRequests",
-          "name": "Pull Requests",
+          "name": "%view.pullRequests%",
           "when": "workbenchState != empty"
         },
         {
           "id": "reviewBuddy.changes",
-          "name": "Changes",
+          "name": "%view.changes%",
           "when": "workbenchState != empty"
         },
         {
           "id": "reviewBuddy.guide",
-          "name": "Guide",
+          "name": "%view.guide%",
           "when": "workbenchState != empty"
         }
       ]
@@ -92,178 +93,178 @@
     "viewsWelcome": [
       {
         "view": "reviewBuddy.changes",
-        "contents": "Select a commit or a pull request to review it."
+        "contents": "%welcome.changes%"
       },
       {
         "view": "reviewBuddy.guide",
-        "contents": "A guide is a tour through the code that matters.\n[Guide Me Through This Change](command:reviewBuddy.guideThroughChange)",
+        "contents": "%welcome.guide%",
         "when": "reviewBuddy.active && !reviewBuddy.guideRunning"
       },
       {
         "view": "reviewBuddy.guide",
-        "contents": "A guide is a tour through the code that matters.\nSelect a commit or a pull request to get one, or ask a question.",
+        "contents": "%welcome.guideInactive%",
         "when": "!reviewBuddy.active && !reviewBuddy.guideRunning"
       },
       {
         "view": "reviewBuddy.guide",
-        "contents": "[Ask How Something Works](command:reviewBuddy.askQuestion)",
+        "contents": "%welcome.question%",
         "when": "!reviewBuddy.guideRunning"
       }
     ],
     "commands": [
       {
         "command": "reviewBuddy.selectRepository",
-        "title": "Select Repository",
+        "title": "%command.selectRepository%",
         "category": "Code Review Buddy",
         "icon": "$(repo)"
       },
       {
         "command": "reviewBuddy.filterBranches",
-        "title": "Filter Branches",
+        "title": "%command.filterBranches%",
         "category": "Code Review Buddy",
         "icon": "$(git-branch)"
       },
       {
         "command": "reviewBuddy.reloadGraph",
-        "title": "Reload Commits",
+        "title": "%command.reloadGraph%",
         "category": "Code Review Buddy",
         "icon": "$(refresh)"
       },
       {
         "command": "reviewBuddy.searchPullRequests",
-        "title": "Search Pull Requests",
+        "title": "%command.searchPullRequests%",
         "category": "Code Review Buddy",
         "icon": "$(search)"
       },
       {
         "command": "reviewBuddy.openPullRequest",
-        "title": "Open Pull Request by Number",
+        "title": "%command.openPullRequest%",
         "category": "Code Review Buddy",
         "icon": "$(git-pull-request)"
       },
       {
         "command": "reviewBuddy.reloadPullRequests",
-        "title": "Reload Pull Requests",
+        "title": "%command.reloadPullRequests%",
         "category": "Code Review Buddy",
         "icon": "$(refresh)"
       },
       {
         "command": "reviewBuddy.openChanges",
-        "title": "Open All Changes",
+        "title": "%command.openChanges%",
         "category": "Code Review Buddy",
         "icon": "$(diff-multiple)"
       },
       {
         "command": "reviewBuddy.showOverview",
-        "title": "Show Overview",
+        "title": "%command.showOverview%",
         "category": "Code Review Buddy",
         "icon": "$(book)"
       },
       {
         "command": "reviewBuddy.hideTests",
-        "title": "Hide Test Code",
+        "title": "%command.hideTests%",
         "category": "Code Review Buddy",
         "icon": "$(beaker)"
       },
       {
         "command": "reviewBuddy.showTests",
-        "title": "Show Test Code",
+        "title": "%command.showTests%",
         "category": "Code Review Buddy",
         "icon": "$(beaker-stop)"
       },
       {
         "command": "reviewBuddy.refresh",
-        "title": "Refresh Explanations",
+        "title": "%command.refresh%",
         "category": "Code Review Buddy",
         "icon": "$(sync)"
       },
       {
         "command": "reviewBuddy.stop",
-        "title": "Stop the Agent",
+        "title": "%command.stop%",
         "category": "Code Review Buddy",
         "icon": "$(debug-stop)"
       },
       {
         "command": "reviewBuddy.regenerate",
-        "title": "Discard and Regenerate Explanations",
+        "title": "%command.regenerate%",
         "category": "Code Review Buddy"
       },
       {
         "command": "reviewBuddy.explainChange",
-        "title": "Explain This Change",
+        "title": "%command.explainChange%",
         "category": "Code Review Buddy"
       },
       {
         "command": "reviewBuddy.askAboutCode",
-        "title": "Ask About This Code",
+        "title": "%command.askAboutCode%",
         "category": "Code Review Buddy"
       },
       {
         "command": "reviewBuddy.submitQuestion",
-        "title": "Ask",
+        "title": "%command.submitQuestion%",
         "category": "Code Review Buddy"
       },
       {
         "command": "reviewBuddy.stopAnswer",
-        "title": "Stop Answering",
+        "title": "%command.stopAnswer%",
         "category": "Code Review Buddy",
         "icon": "$(debug-stop)"
       },
       {
         "command": "reviewBuddy.deleteDiscussion",
-        "title": "Delete Question",
+        "title": "%command.deleteDiscussion%",
         "category": "Code Review Buddy",
         "icon": "$(trash)"
       },
       {
         "command": "reviewBuddy.editPrompt",
-        "title": "Edit Prompts",
+        "title": "%command.editPrompt%",
         "category": "Code Review Buddy"
       },
       {
         "command": "reviewBuddy.configureAgent",
-        "title": "Configure Agent",
+        "title": "%command.configureAgent%",
         "category": "Code Review Buddy",
         "icon": "$(settings-gear)"
       },
       {
         "command": "reviewBuddy.guideThroughChange",
-        "title": "Guide Me Through This Change",
+        "title": "%command.guideThroughChange%",
         "category": "Code Review Buddy",
         "icon": "$(compass)"
       },
       {
         "command": "reviewBuddy.askQuestion",
-        "title": "Ask How Something Works",
+        "title": "%command.askQuestion%",
         "category": "Code Review Buddy",
         "icon": "$(question)"
       },
       {
         "command": "reviewBuddy.refreshGuide",
-        "title": "Refresh Guide",
+        "title": "%command.refreshGuide%",
         "category": "Code Review Buddy",
         "icon": "$(sync)"
       },
       {
         "command": "reviewBuddy.recreateGuide",
-        "title": "Write the Guide Again",
+        "title": "%command.recreateGuide%",
         "category": "Code Review Buddy"
       },
       {
         "command": "reviewBuddy.stopGuide",
-        "title": "Stop Writing the Guide",
+        "title": "%command.stopGuide%",
         "category": "Code Review Buddy",
         "icon": "$(debug-stop)"
       },
       {
         "command": "reviewBuddy.openCanvas",
-        "title": "Open Canvas",
+        "title": "%command.openCanvas%",
         "category": "Code Review Buddy",
         "icon": "$(type-hierarchy)"
       },
       {
         "command": "reviewBuddy.openOnDisk",
-        "title": "Open File",
+        "title": "%command.openOnDisk%",
         "category": "Code Review Buddy",
         "icon": "$(go-to-file)"
       }
@@ -541,35 +542,35 @@
             "overview"
           ],
           "enumDescriptions": [
-            "Explain the changes the agent considers important. Any other change can still be explained on demand.",
-            "Explain every change.",
-            "Only write the overview. Changes are explained on demand."
+            "%config.explain.scope.important%",
+            "%config.explain.scope.all%",
+            "%config.explain.scope.overview%"
           ],
           "default": "important",
-          "description": "Which changes get an explanation next to the diff."
+          "description": "%config.explain.scope%"
         },
         "reviewBuddy.explain.language": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Language of the explanations, for example `en` or `zh-cn`. Empty follows the VS Code display language."
+          "markdownDescription": "%config.explain.language%"
         },
         "reviewBuddy.explain.prompt": {
           "type": "string",
           "editPresentation": "multilineText",
           "default": "Overview:\n- Start with the problem being solved and the approach taken, then describe how the pieces fit together.\n- Point out the risks and the questions a reviewer should focus on.\n- Suggest a reading order when the change spans several files.\n\nNotes on hunks:\n- Change: what the code does now and how that differs from before, so that the reader understands it without studying the diff. Mention how it relates to the rest of the change where that helps.\n- Motivation: the reason, if the change does not explain itself.\n- Risk: what could go wrong and what to check. Only write it if the risk is medium or high.\n- One note is enough for most hunks. Split a hunk that contains several things, such as a long new file, the way you would walk somebody through it.\n- The risk is high if you suspect a mistake or if one would do serious harm here, medium if the behavior changes in a way that needs checking, and low otherwise.\n- Explain the meaning. Do not read out code that is obvious from the diff.\n- Be brief: a few sentences of Markdown for each part, with identifiers as `inline code`.\n\nA hunk is important when it changes behavior, an interface, data, concurrency, error handling or security. Renames, formatting, imports and generated code are not important.",
-          "markdownDescription": "Instructions for the overview and the notes. Edit the default to change the focus, depth or tone. Where the agent finds the change and how it answers is fixed and not part of this prompt.\n\nApplies to new explanations. Run *Code Review Buddy: Discard and Regenerate Explanations* to redo existing ones."
+          "markdownDescription": "%config.explain.prompt%"
         },
         "reviewBuddy.guide.prompt": {
           "type": "string",
           "editPresentation": "multilineText",
           "default": "Scope:\n- Follow the path from where it starts to where the behavior is decided. Include unchanged files that call the changed code or are called by it.\n- Aim for 3 to 12 files. Stop at external systems.\n\nThe guide is drawn as a map and read at a glance, so keep every text short:\n- Summary: 3 to 5 points of at most 80 characters, each backed by the code that proves it.\n- Files and external systems: a role of at most 32 characters.\n- Links: a label of at most 24 characters.\n- Callouts: a title of at most 40 characters, and a body of one or two plain sentences with at most 160 characters.\n\nCallouts:\n- Point out only code that deserves attention. Say what it means for the reader, not what it does.\n- Mark the whole block that the callout is about, such as a branch or a function.\n- Connect the callouts: link every call, request and flow of data between them.\n\nTour: 4 to 9 steps in reading order.\n\nWrite identifiers, file names and values as `inline code`.",
-          "markdownDescription": "Instructions for guides. Edit the default to change their focus, size or tone. Run *Code Review Buddy: Write the Guide Again* to apply it to an existing guide."
+          "markdownDescription": "%config.guide.prompt%"
         },
         "reviewBuddy.question.prompt": {
           "type": "string",
           "editPresentation": "multilineText",
           "default": "- Answer the question first. Then give the reasons, as far as they help.\n- Look things up instead of guessing. Say so if the code does not tell.\n- Refer to code as `path:line`.\n- Be brief: a few sentences of Markdown, with identifiers as `inline code`.",
-          "markdownDescription": "Instructions for answers to questions about selected code. Edit the default to change their depth or tone."
+          "markdownDescription": "%config.question.prompt%"
         },
         "reviewBuddy.tests.patterns": {
           "type": "array",
@@ -583,7 +584,7 @@
             "**/*.{test,spec}.*",
             "**/*{Test,Tests}.{java,kt,cs,swift}"
           ],
-          "description": "Glob patterns, relative to the repository root, of files treated as test code."
+          "description": "%config.tests.patterns%"
         },
         "reviewBuddy.agent.kind": {
           "type": "string",
@@ -603,77 +604,77 @@
           ],
           "default": "claude",
           "scope": "machine",
-          "markdownDescription": "The agent that explains the code. Run *Code Review Buddy: Configure Agent* to see which ones are installed."
+          "markdownDescription": "%config.agent.kind%"
         },
         "reviewBuddy.agent.claude.path": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "markdownDescription": "Path of the Claude Code executable. Empty looks for `claude` in the `PATH` and in `~/.local/bin`."
+          "markdownDescription": "%config.agent.claude.path%"
         },
         "reviewBuddy.agent.claude.model": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Model that Claude Code uses, for example `sonnet`. Empty uses the default of its CLI."
+          "markdownDescription": "%config.agent.claude.model%"
         },
         "reviewBuddy.agent.claude.effort": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Effort level that Claude Code uses, for example `medium`. Empty uses the default of its CLI."
+          "markdownDescription": "%config.agent.claude.effort%"
         },
         "reviewBuddy.agent.codex.path": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "markdownDescription": "Path of the Codex executable. Empty looks for `codex` in the `PATH` and in `~/.local/bin`."
+          "markdownDescription": "%config.agent.codex.path%"
         },
         "reviewBuddy.agent.codex.model": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Model that Codex uses, for example `gpt-6.3-astra`. Empty uses the default of its CLI."
+          "markdownDescription": "%config.agent.codex.model%"
         },
         "reviewBuddy.agent.codex.effort": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Effort level that Codex uses, for example `medium`. Empty uses the default of its CLI."
+          "markdownDescription": "%config.agent.codex.effort%"
         },
         "reviewBuddy.agent.antigravity.path": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "markdownDescription": "Path of the Antigravity executable. Empty looks for `agy` in the `PATH` and in `~/.local/bin`."
+          "markdownDescription": "%config.agent.antigravity.path%"
         },
         "reviewBuddy.agent.antigravity.model": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Model that Antigravity uses, for example `gemini-4-hydrogen-medium`. Empty uses the default of its CLI."
+          "markdownDescription": "%config.agent.antigravity.model%"
         },
         "reviewBuddy.agent.antigravity.effort": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Effort level that Antigravity uses, for example `medium`. Empty uses the default of its CLI."
+          "markdownDescription": "%config.agent.antigravity.effort%"
         },
         "reviewBuddy.agent.zcode.path": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "markdownDescription": "Path of the ZCode executable. Empty looks for `zcode` in the `PATH` and in `~/.local/bin`."
+          "markdownDescription": "%config.agent.zcode.path%"
         },
         "reviewBuddy.agent.pi.path": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "markdownDescription": "Path of the Pi executable. Empty looks for `pi` in the `PATH` and in `~/.local/bin`."
+          "markdownDescription": "%config.agent.pi.path%"
         },
         "reviewBuddy.agent.pi.model": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Model that Pi uses, for example `anthropic/claude-sonnet-5-6`. Empty uses the default of its CLI."
+          "markdownDescription": "%config.agent.pi.model%"
         },
         "reviewBuddy.agent.pi.effort": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Effort level that Pi uses, for example `medium`. Empty uses the default of its CLI."
+          "markdownDescription": "%config.agent.pi.effort%"
         }
       }
     }

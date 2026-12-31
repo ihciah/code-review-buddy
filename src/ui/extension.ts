@@ -90,6 +90,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     deleteDiscussion: (thread: vscode.CommentThread) => discussions.remove(thread),
     guideThroughChange: () => reviews.guideThroughChange(),
     askQuestion: () => guide.ask(requireRepository()),
+    refreshGuide: () => reviews.refreshGuide(),
     recreateGuide: () => guide.recreate(),
     stopGuide: () => guide.stop(),
     openCanvas: (callout?: string) => guide.openCanvas(callout),

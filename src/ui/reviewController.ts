@@ -80,14 +80,18 @@ export class ReviewController {
   async refresh(): Promise<void> {
     const review = this.active?.review;
     if (!review) return;
-    await withProgress(() => review.update());
-    if (this.active?.review !== review) return; // The user opened another one meanwhile.
-    if (!isSameRevision(this.active.editors.change, review.change)) {
-      await this.openChanges();
-      if (this.active?.review !== review) return;
-      await this.views.guide.refresh(review);
-    }
+    await withProgress(() => this.update(review));
     if (this.active?.review === review) await this.explain(review);
+  }
+
+  /** Follows new pushes, then writes the guide on screen if it is missing or out of date. */
+  async refreshGuide(): Promise<void> {
+    const { guide } = this.views;
+    const { subject } = guide;
+    const review = this.active?.review;
+    // A guide can also answer a question, which has nothing to follow.
+    if (review && review === subject) await withProgress(() => this.update(review), "guide");
+    if (subject && subject === guide.subject) await guide.guideThrough(subject);
   }
 
   async regenerate(): Promise<void> {
@@ -166,6 +170,15 @@ export class ReviewController {
     return Review.open(target, { ...context, github: new GitHub(repo) });
   }
 
+  /** Makes all views follow new pushes, unless the user opened another review meanwhile. */
+  private async update(review: Review): Promise<void> {
+    await review.update();
+    const { active } = this;
+    if (active?.review !== review || isSameRevision(active.editors.change, review.change)) return;
+    await this.openChanges();
+    await this.views.guide.showAgain(review);
+  }
+
   private explain(review: Review): Promise<void> {
     return withProgress(() => review.explainGap());
   }
@@ -229,7 +242,10 @@ function setContext(key: string, value: boolean): void {
   vscode.commands.executeCommand("setContext", `reviewBuddy.${key}`, value);
 }
 
-async function withProgress<T>(work: () => Promise<T> | undefined): Promise<T> {
-  const location = { viewId: "reviewBuddy.changes" };
+async function withProgress<T>(
+  work: () => Promise<T> | undefined,
+  view: "changes" | "guide" = "changes",
+): Promise<T> {
+  const location = { viewId: `reviewBuddy.${view}` };
   return vscode.window.withProgress({ location }, async () => (await work()) as T);
 }

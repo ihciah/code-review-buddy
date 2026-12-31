@@ -61,6 +61,11 @@ export class GuideController {
     this.render();
   }
 
+  /** What the user picked last. */
+  get subject(): Subject | undefined {
+    return this.requested.subject;
+  }
+
   /** Shows the guide of a subject, if it has one. Leaves the views alone if nothing changed. */
   async show(subject: Subject): Promise<void> {
     const request = { subject };
@@ -80,8 +85,8 @@ export class GuideController {
   }
 
   /** Shows a subject again after it changed, unless the user picked another one. */
-  async refresh(subject: Subject): Promise<void> {
-    if (this.requested.subject === subject) await this.show(subject);
+  async showAgain(subject: Subject): Promise<void> {
+    if (this.subject === subject) await this.show(subject);
   }
 
   /** Draws the guide of a subject and writes it first if it is missing or out of date. */
@@ -138,7 +143,7 @@ export class GuideController {
     view.opened = opened;
     // Files on disk may have been edited since the last time.
     const files = await loadFiles(view);
-    const isWanted = this.requested.subject === view.subject && view.opened === opened;
+    const isWanted = this.subject === view.subject && view.opened === opened;
     if (this.view !== view || !isWanted) return; // The user moved on.
     view.files = files;
     this.render();
@@ -147,12 +152,13 @@ export class GuideController {
 
   render(): void {
     const { view } = this;
+    setContext("guideActive", view !== undefined);
     setContext("guideAvailable", view?.guide !== undefined);
     const isWorking = view !== undefined && this.isWorking(view.subject);
     setContext("guideRunning", isWorking);
     this.views.tree.describe({
       description: view?.subject.change.title,
-      message: view && describeStatus(view),
+      message: view && !isWorking ? describeStatus(view) : undefined,
       steps: isWorking ? view.subject.steps : undefined,
     });
     this.views.threads.show(view ? placeThreads(view) : []);
@@ -169,7 +175,7 @@ export class GuideController {
     } finally {
       this.writing.delete(operation);
       this.render();
-      await this.refresh(subject);
+      await this.showAgain(subject);
     }
   }
 
@@ -189,7 +195,7 @@ export class GuideController {
 
 function describeStatus({ subject, guide }: View): string | undefined {
   if (!guide) return undefined;
-  if (!subject.isGuideCurrent) return "The change was updated after this guide was written.";
+  if (!subject.isGuideCurrent) return "The guide is out of date. Refresh to update it.";
   const { dropped } = guide;
   return dropped > 0 ? `Left out ${dropped} callouts that do not match the code.` : undefined;
 }

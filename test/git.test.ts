@@ -99,6 +99,15 @@ describe("GitRepo", () => {
     expect(temp.git("worktree", "list").split("\n")).toHaveLength(1);
   });
 
+  it("exports paths beyond the 260 characters Windows allows by default", async () => {
+    const path = `${"d".repeat(80)}/${"f".repeat(80)}.txt`;
+    const sha = temp.commit("one", { [path]: "1" });
+    const target = join(temp.directory, "s".repeat(120));
+
+    await temp.repo.exportTree(sha, target);
+    expect(readFileSync(join(target, "head", path), "utf8")).toBe("1");
+  });
+
   it("knows which files differ from the working tree", async () => {
     const sha = temp.commit("init", { a: "1", b: "1" });
     temp.write("b", "changed");

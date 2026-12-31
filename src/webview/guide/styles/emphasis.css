@@ -1,0 +1,56 @@
+/* Focus */
+
+.unit,
+.edge,
+.callout,
+.row {
+  transition: opacity 0.2s;
+}
+
+.callout {
+  transition:
+    opacity 0.2s,
+    top 0.2s ease;
+}
+
+.focused .unit:not(.glow) {
+  opacity: 0.22;
+}
+
+.focused .edge:not(.glow) {
+  opacity: 0.1;
+}
+
+.focused .unit.glow :is(.row, .callout, .mark):not(.glow) {
+  opacity: 0.5;
+}
+
+.focused .unit.glow > .card,
+.focused .callout.glow {
+  border-color: var(--vscode-focusBorder);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--vscode-focusBorder) 40%, transparent);
+}
+
+.focused .edge-label.glow {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.focused .edge.glow .line {
+  filter: drop-shadow(0 0 6px var(--kind));
+}
+
+/* A click goes one level deeper */
+
+.following :is(.row, .card.tile, .callout, .mark, .chip) {
+  cursor: pointer;
+}
+
+.following .row:hover .source {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.following :is(.card.tile, .callout):hover {
+  border-color: var(--vscode-focusBorder);
+}

@@ -1,0 +1,55 @@
+.viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  background-image: radial-gradient(circle, light-dark(#0002, #fff2) 1px, transparent 1.2px);
+}
+
+.viewport.panning {
+  cursor: grabbing;
+}
+
+.world,
+.scene,
+.unit,
+.folder,
+.edges,
+.connectors,
+.callout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.scene.hidden {
+  visibility: hidden;
+}
+
+.folder {
+  border: 2px solid color-mix(in srgb, var(--folder) 35%, transparent);
+  background: color-mix(in srgb, var(--folder) 4%, transparent);
+}
+
+.folder.depth-0 {
+  border-width: 3px;
+}
+
+.folder.depth-2 {
+  border-style: dashed;
+  background: none;
+}
+
+.folder.external {
+  --folder: var(--external);
+}
+
+.folder-label {
+  position: absolute;
+  overflow: hidden;
+  color: var(--folder);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,0 +1,33 @@
+.edges {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.edge path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.edge .line {
+  stroke: var(--kind);
+}
+
+.edge .hit {
+  stroke: transparent;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.edge:hover .line {
+  stroke: var(--text);
+}
+
+.edge-label {
+  position: absolute;
+  padding: 0 4px;
+  opacity: 0;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}

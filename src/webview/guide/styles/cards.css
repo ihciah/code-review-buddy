@@ -1,0 +1,157 @@
+.card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 8px 30px light-dark(#0002, #0007);
+}
+
+.name,
+.path {
+  font-family: var(--mono);
+}
+
+.name {
+  font-weight: 700;
+}
+
+.meta {
+  color: var(--dim);
+}
+
+.added-count {
+  color: var(--added);
+}
+
+.removed-count {
+  color: var(--removed);
+}
+
+.strip {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  bottom: 7px;
+  width: 6px;
+  border-radius: 3px;
+  background: light-dark(#0001, #fff1);
+}
+
+.strip > * {
+  position: absolute;
+}
+
+.strip b {
+  left: -5px;
+  width: 2px;
+  min-height: 2px;
+  background: var(--added);
+}
+
+.path {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+
+.card.external {
+  padding: 26px 28px;
+  border-color: color-mix(in srgb, var(--external) 50%, transparent);
+}
+
+.level-system .card {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 16px;
+}
+
+.level-system .name {
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.level-system .purpose {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.level-snippets .name {
+  font-size: 34px;
+}
+
+.level-code .name {
+  font-size: 20px;
+}
+
+.strip .mark {
+  right: 0;
+  left: 0;
+  min-height: 3px;
+  border-radius: 2px;
+  background: var(--role);
+  cursor: pointer;
+}
+
+.path .directory {
+  color: var(--dim);
+}
+
+.path .meta {
+  margin-left: auto;
+}
+
+.level-snippets .path {
+  padding: 16px 22px;
+  font-size: 21px;
+}
+
+.level-code .path {
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
+.card.external .name {
+  color: var(--external);
+}
+
+.level-system .card.external {
+  border-style: dashed;
+}
+
+.level-system .card.tile {
+  padding-right: 21px;
+  border-left: 3px solid var(--folder);
+}
+
+.level-snippets .external .purpose {
+  font-size: 21px;
+}
+
+.strip .mark.gotcha {
+  background: repeating-linear-gradient(var(--gotcha) 0 3px, var(--role) 3px 6px);
+}
+
+.card.level-code .purpose {
+  border-bottom: 1px solid var(--line);
+}
+
+.strip .mark:is(:hover, .glow) {
+  z-index: 1;
+  outline: 2px solid var(--text);
+}
+
+.level-snippets .card.level-code .purpose {
+  padding: 10px 22px;
+  font-size: 18px;
+}
+
+.level-code .card.level-code .purpose {
+  padding: 7px 14px;
+  font-size: 12.5px;
+}

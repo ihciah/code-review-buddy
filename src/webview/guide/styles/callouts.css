@@ -1,0 +1,121 @@
+.connectors {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.connectors path {
+  fill: none;
+  opacity: 0.75;
+  transition: d 0.2s ease;
+}
+
+.callout {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--role);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 4px 16px light-dark(#0002, #0006);
+  cursor: pointer;
+  transition: top 0.2s ease;
+}
+
+.callout:hover {
+  border-color: var(--role);
+}
+
+.callout .title {
+  font-weight: 650;
+}
+
+.kind {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  color: var(--role, var(--dim));
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.badge {
+  padding: 0 0.4em;
+  border-radius: 4px;
+  color: #111;
+}
+
+.badge.gotcha {
+  background: var(--gotcha);
+}
+
+.badge.changed {
+  background: light-dark(#7ee2a8, #56d364);
+}
+
+.level-snippets .callout {
+  padding: 12px 18px;
+}
+
+.level-snippets .callout .title {
+  margin-top: 3px;
+  font-size: 19px;
+}
+
+.level-snippets .callout .kind {
+  font-size: 14px;
+}
+
+.level-code .callout {
+  padding: 3px 10px;
+}
+
+.level-code .callout .title {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.level-code .callout .title .badge {
+  margin-right: 5px;
+}
+
+.caret {
+  display: inline-block;
+  margin-right: 5px;
+  color: var(--dim);
+  font-size: 10px;
+  transition: transform 0.2s ease;
+}
+
+.callout.open .caret {
+  transform: rotate(90deg);
+}
+
+.callout .details {
+  display: grid;
+  overflow: hidden;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.2s ease;
+}
+
+.callout.open .details {
+  grid-template-rows: 1fr;
+}
+
+.callout .details > * {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.level-code .callout .kind {
+  padding-top: 4px;
+  font-size: 9.5px;
+}
+
+.callout .text {
+  padding-bottom: 4px;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.45;
+}

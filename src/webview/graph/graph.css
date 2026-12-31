@@ -1,0 +1,100 @@
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+}
+
+input {
+  flex: none;
+  margin: 4px 8px;
+  padding: 4px 6px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 2px;
+  font: inherit;
+}
+
+#viewport {
+  flex: 1;
+  overflow: hidden auto;
+}
+
+#list {
+  position: relative;
+}
+
+.row {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+input:focus,
+.row:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.row:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.row.selected {
+  color: var(--vscode-list-activeSelectionForeground);
+  background: var(--vscode-list-activeSelectionBackground);
+}
+
+svg {
+  flex: none;
+  max-width: 40%;
+}
+
+.ref {
+  flex: 0 1 auto;
+  min-width: 2em;
+  max-width: 12em;
+  overflow: hidden;
+  padding: 0 5px;
+  color: var(--vscode-badge-foreground);
+  background: var(--vscode-badge-background);
+  border-radius: 8px;
+  font-size: 0.85em;
+  text-overflow: ellipsis;
+}
+
+.ref.head {
+  font-weight: bold;
+}
+
+.subject {
+  flex: 1 1 0;
+  min-width: 6em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.author,
+.date {
+  flex: 0 1 auto;
+  overflow: hidden;
+  opacity: 0.7;
+  font-size: 0.9em;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 480px) {
+  .author,
+  .date {
+    display: none;
+  }
+}

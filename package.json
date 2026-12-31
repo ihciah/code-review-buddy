@@ -1,0 +1,592 @@
+{
+  "name": "code-review-buddy",
+  "displayName": "Code Review Buddy",
+  "description": "Understand a commit or pull request faster: native diffs with AI explanations next to the code.",
+  "version": "0.0.0",
+  "publisher": "ihciah",
+  "private": true,
+  "license": "MIT",
+  "homepage": "https://github.com/ihciah/code-review-buddy#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ihciah/code-review-buddy.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ihciah/code-review-buddy/issues"
+  },
+  "icon": "media/logo.png",
+  "galleryBanner": {
+    "color": "#1b1836",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "AI",
+    "Visualization"
+  ],
+  "keywords": [
+    "code review",
+    "pull request",
+    "diff",
+    "claude",
+    "git graph"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onFileSystem:review-buddy"
+  ],
+  "extensionDependencies": [
+    "vscode.git"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Code Review Buddy runs git, gh and the Claude CLI on the repository."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "reviewBuddy",
+          "title": "Code Review Buddy",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "reviewBuddy": [
+        {
+          "id": "reviewBuddy.graph",
+          "name": "Commits",
+          "type": "webview",
+          "when": "workbenchState != empty"
+        },
+        {
+          "id": "reviewBuddy.pullRequests",
+          "name": "Pull Requests",
+          "when": "workbenchState != empty"
+        },
+        {
+          "id": "reviewBuddy.changes",
+          "name": "Changes",
+          "when": "workbenchState != empty"
+        },
+        {
+          "id": "reviewBuddy.guide",
+          "name": "Guide",
+          "when": "workbenchState != empty"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "reviewBuddy.changes",
+        "contents": "Select a commit or a pull request to review it."
+      },
+      {
+        "view": "reviewBuddy.guide",
+        "contents": "A guide is a tour through the code that matters.\n[Guide Me Through This Change](command:reviewBuddy.guideThroughChange)",
+        "when": "reviewBuddy.active && !reviewBuddy.guideRunning"
+      },
+      {
+        "view": "reviewBuddy.guide",
+        "contents": "A guide is a tour through the code that matters.\nSelect a commit or a pull request to get one, or ask a question.",
+        "when": "!reviewBuddy.active && !reviewBuddy.guideRunning"
+      },
+      {
+        "view": "reviewBuddy.guide",
+        "contents": "[Ask How Something Works](command:reviewBuddy.askQuestion)",
+        "when": "!reviewBuddy.guideRunning"
+      }
+    ],
+    "commands": [
+      {
+        "command": "reviewBuddy.selectRepository",
+        "title": "Select Repository",
+        "category": "Code Review Buddy",
+        "icon": "$(repo)"
+      },
+      {
+        "command": "reviewBuddy.filterBranches",
+        "title": "Filter Branches",
+        "category": "Code Review Buddy",
+        "icon": "$(git-branch)"
+      },
+      {
+        "command": "reviewBuddy.reloadGraph",
+        "title": "Reload Commits",
+        "category": "Code Review Buddy",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "reviewBuddy.searchPullRequests",
+        "title": "Search Pull Requests",
+        "category": "Code Review Buddy",
+        "icon": "$(search)"
+      },
+      {
+        "command": "reviewBuddy.openPullRequest",
+        "title": "Open Pull Request by Number",
+        "category": "Code Review Buddy",
+        "icon": "$(git-pull-request)"
+      },
+      {
+        "command": "reviewBuddy.reloadPullRequests",
+        "title": "Reload Pull Requests",
+        "category": "Code Review Buddy",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "reviewBuddy.openChanges",
+        "title": "Open All Changes",
+        "category": "Code Review Buddy",
+        "icon": "$(diff-multiple)"
+      },
+      {
+        "command": "reviewBuddy.showOverview",
+        "title": "Show Overview",
+        "category": "Code Review Buddy",
+        "icon": "$(book)"
+      },
+      {
+        "command": "reviewBuddy.hideTests",
+        "title": "Hide Test Code",
+        "category": "Code Review Buddy",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "reviewBuddy.showTests",
+        "title": "Show Test Code",
+        "category": "Code Review Buddy",
+        "icon": "$(beaker-stop)"
+      },
+      {
+        "command": "reviewBuddy.refresh",
+        "title": "Refresh Explanations",
+        "category": "Code Review Buddy",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "reviewBuddy.stop",
+        "title": "Stop the Agent",
+        "category": "Code Review Buddy",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "reviewBuddy.regenerate",
+        "title": "Discard and Regenerate Explanations",
+        "category": "Code Review Buddy"
+      },
+      {
+        "command": "reviewBuddy.explainChange",
+        "title": "Explain This Change",
+        "category": "Code Review Buddy"
+      },
+      {
+        "command": "reviewBuddy.askAboutCode",
+        "title": "Ask About This Code",
+        "category": "Code Review Buddy"
+      },
+      {
+        "command": "reviewBuddy.submitQuestion",
+        "title": "Ask",
+        "category": "Code Review Buddy"
+      },
+      {
+        "command": "reviewBuddy.stopAnswer",
+        "title": "Stop Answering",
+        "category": "Code Review Buddy",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "reviewBuddy.deleteDiscussion",
+        "title": "Delete Question",
+        "category": "Code Review Buddy",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "reviewBuddy.editPrompt",
+        "title": "Edit Prompts",
+        "category": "Code Review Buddy"
+      },
+      {
+        "command": "reviewBuddy.guideThroughChange",
+        "title": "Guide Me Through This Change",
+        "category": "Code Review Buddy",
+        "icon": "$(compass)"
+      },
+      {
+        "command": "reviewBuddy.askQuestion",
+        "title": "Ask How Something Works",
+        "category": "Code Review Buddy",
+        "icon": "$(question)"
+      },
+      {
+        "command": "reviewBuddy.recreateGuide",
+        "title": "Write the Guide Again",
+        "category": "Code Review Buddy"
+      },
+      {
+        "command": "reviewBuddy.stopGuide",
+        "title": "Stop Writing the Guide",
+        "category": "Code Review Buddy",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "reviewBuddy.openCanvas",
+        "title": "Open Canvas",
+        "category": "Code Review Buddy",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "reviewBuddy.openOnDisk",
+        "title": "Open File",
+        "category": "Code Review Buddy",
+        "icon": "$(go-to-file)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "reviewBuddy.filterBranches",
+          "when": "view == reviewBuddy.graph",
+          "group": "navigation@1"
+        },
+        {
+          "command": "reviewBuddy.reloadGraph",
+          "when": "view == reviewBuddy.graph",
+          "group": "navigation@2"
+        },
+        {
+          "command": "reviewBuddy.selectRepository",
+          "when": "view == reviewBuddy.graph",
+          "group": "1_repository"
+        },
+        {
+          "command": "reviewBuddy.searchPullRequests",
+          "when": "view == reviewBuddy.pullRequests",
+          "group": "navigation@1"
+        },
+        {
+          "command": "reviewBuddy.openPullRequest",
+          "when": "view == reviewBuddy.pullRequests",
+          "group": "navigation@2"
+        },
+        {
+          "command": "reviewBuddy.reloadPullRequests",
+          "when": "view == reviewBuddy.pullRequests",
+          "group": "navigation@3"
+        },
+        {
+          "command": "reviewBuddy.openChanges",
+          "when": "view == reviewBuddy.changes && reviewBuddy.active",
+          "group": "navigation@1"
+        },
+        {
+          "command": "reviewBuddy.hideTests",
+          "when": "view == reviewBuddy.changes && reviewBuddy.active && !reviewBuddy.testsHidden",
+          "group": "navigation@2"
+        },
+        {
+          "command": "reviewBuddy.showTests",
+          "when": "view == reviewBuddy.changes && reviewBuddy.active && reviewBuddy.testsHidden",
+          "group": "navigation@2"
+        },
+        {
+          "command": "reviewBuddy.refresh",
+          "when": "view == reviewBuddy.changes && reviewBuddy.active && !reviewBuddy.running",
+          "group": "navigation@3"
+        },
+        {
+          "command": "reviewBuddy.stop",
+          "when": "view == reviewBuddy.changes && reviewBuddy.running",
+          "group": "navigation@3"
+        },
+        {
+          "command": "reviewBuddy.regenerate",
+          "when": "view == reviewBuddy.changes && reviewBuddy.active && !reviewBuddy.running",
+          "group": "1_explain"
+        },
+        {
+          "command": "reviewBuddy.editPrompt",
+          "when": "view == reviewBuddy.changes",
+          "group": "2_settings"
+        },
+        {
+          "command": "reviewBuddy.guideThroughChange",
+          "when": "view == reviewBuddy.changes && reviewBuddy.active && !reviewBuddy.guideRunning",
+          "group": "navigation@4"
+        },
+        {
+          "command": "reviewBuddy.openCanvas",
+          "when": "view == reviewBuddy.guide && reviewBuddy.guideAvailable",
+          "group": "navigation@1"
+        },
+        {
+          "command": "reviewBuddy.askQuestion",
+          "when": "view == reviewBuddy.guide && !reviewBuddy.guideRunning",
+          "group": "navigation@3"
+        },
+        {
+          "command": "reviewBuddy.stopGuide",
+          "when": "view == reviewBuddy.guide && reviewBuddy.guideRunning",
+          "group": "navigation@3"
+        },
+        {
+          "command": "reviewBuddy.recreateGuide",
+          "when": "view == reviewBuddy.guide && reviewBuddy.guideAvailable && !reviewBuddy.guideRunning",
+          "group": "1_guide"
+        },
+        {
+          "command": "reviewBuddy.editPrompt",
+          "when": "view == reviewBuddy.guide",
+          "group": "2_settings"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "reviewBuddy.explainChange",
+          "when": "reviewBuddy.active && isInDiffEditor",
+          "group": "1_reviewBuddy"
+        },
+        {
+          "command": "reviewBuddy.askAboutCode",
+          "when": "reviewBuddy.active || reviewBuddy.guideAvailable",
+          "group": "1_reviewBuddy"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "reviewBuddy.openChanges",
+          "when": "reviewBuddy.active"
+        },
+        {
+          "command": "reviewBuddy.showOverview",
+          "when": "reviewBuddy.active"
+        },
+        {
+          "command": "reviewBuddy.hideTests",
+          "when": "reviewBuddy.active && !reviewBuddy.testsHidden"
+        },
+        {
+          "command": "reviewBuddy.showTests",
+          "when": "reviewBuddy.active && reviewBuddy.testsHidden"
+        },
+        {
+          "command": "reviewBuddy.refresh",
+          "when": "reviewBuddy.active && !reviewBuddy.running"
+        },
+        {
+          "command": "reviewBuddy.stop",
+          "when": "reviewBuddy.running"
+        },
+        {
+          "command": "reviewBuddy.regenerate",
+          "when": "reviewBuddy.active && !reviewBuddy.running"
+        },
+        {
+          "command": "reviewBuddy.explainChange",
+          "when": "reviewBuddy.active"
+        },
+        {
+          "command": "reviewBuddy.selectRepository",
+          "when": "workbenchState != empty"
+        },
+        {
+          "command": "reviewBuddy.filterBranches",
+          "when": "workbenchState != empty"
+        },
+        {
+          "command": "reviewBuddy.reloadGraph",
+          "when": "workbenchState != empty"
+        },
+        {
+          "command": "reviewBuddy.searchPullRequests",
+          "when": "workbenchState != empty"
+        },
+        {
+          "command": "reviewBuddy.openPullRequest",
+          "when": "workbenchState != empty"
+        },
+        {
+          "command": "reviewBuddy.reloadPullRequests",
+          "when": "workbenchState != empty"
+        },
+        {
+          "command": "reviewBuddy.editPrompt",
+          "when": "workbenchState != empty"
+        },
+        {
+          "command": "reviewBuddy.guideThroughChange",
+          "when": "reviewBuddy.active && !reviewBuddy.guideRunning"
+        },
+        {
+          "command": "reviewBuddy.askQuestion",
+          "when": "workbenchState != empty && !reviewBuddy.guideRunning"
+        },
+        {
+          "command": "reviewBuddy.recreateGuide",
+          "when": "reviewBuddy.guideAvailable && !reviewBuddy.guideRunning"
+        },
+        {
+          "command": "reviewBuddy.stopGuide",
+          "when": "reviewBuddy.guideRunning"
+        },
+        {
+          "command": "reviewBuddy.openCanvas",
+          "when": "reviewBuddy.guideAvailable"
+        },
+        {
+          "command": "reviewBuddy.openOnDisk",
+          "when": "resourceScheme == review-buddy"
+        },
+        {
+          "command": "reviewBuddy.askAboutCode",
+          "when": "reviewBuddy.active || reviewBuddy.guideAvailable"
+        },
+        {
+          "command": "reviewBuddy.submitQuestion",
+          "when": "false"
+        },
+        {
+          "command": "reviewBuddy.stopAnswer",
+          "when": "false"
+        },
+        {
+          "command": "reviewBuddy.deleteDiscussion",
+          "when": "false"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "reviewBuddy.openOnDisk",
+          "when": "resourceScheme == review-buddy",
+          "group": "navigation"
+        }
+      ],
+      "comments/commentThread/context": [
+        {
+          "command": "reviewBuddy.submitQuestion",
+          "when": "commentController == reviewBuddy.discussions",
+          "group": "inline"
+        }
+      ],
+      "comments/commentThread/title": [
+        {
+          "command": "reviewBuddy.stopAnswer",
+          "when": "commentController == reviewBuddy.discussions && commentThread =~ /^(waiting|answering)$/",
+          "group": "navigation"
+        },
+        {
+          "command": "reviewBuddy.deleteDiscussion",
+          "when": "commentController == reviewBuddy.discussions && commentThread == done",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Code Review Buddy",
+      "properties": {
+        "reviewBuddy.explain.scope": {
+          "type": "string",
+          "enum": [
+            "important",
+            "all",
+            "overview"
+          ],
+          "enumDescriptions": [
+            "Explain the changes the agent considers important. Any other change can still be explained on demand.",
+            "Explain every change.",
+            "Only write the overview. Changes are explained on demand."
+          ],
+          "default": "important",
+          "description": "Which changes get an explanation next to the diff."
+        },
+        "reviewBuddy.explain.language": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Language of the explanations, for example `en` or `zh-cn`. Empty follows the VS Code display language."
+        },
+        "reviewBuddy.explain.prompt": {
+          "type": "string",
+          "editPresentation": "multilineText",
+          "default": "Overview:\n- Start with the problem being solved and the approach taken, then describe how the pieces fit together.\n- Point out the risks and the questions a reviewer should focus on.\n- Suggest a reading order when the change spans several files.\n\nNotes on hunks:\n- Change: what the code does now and how that differs from before, so that the reader understands it without studying the diff. Mention how it relates to the rest of the change where that helps.\n- Motivation: the reason, if the change does not explain itself.\n- Risk: what could go wrong and what to check. Only write it if the risk is medium or high.\n- One note is enough for most hunks. Split a hunk that contains several things, such as a long new file, the way you would walk somebody through it.\n- The risk is high if you suspect a mistake or if one would do serious harm here, medium if the behavior changes in a way that needs checking, and low otherwise.\n- Explain the meaning. Do not read out code that is obvious from the diff.\n- Be brief: a few sentences of Markdown for each part, with identifiers as `inline code`.\n\nA hunk is important when it changes behavior, an interface, data, concurrency, error handling or security. Renames, formatting, imports and generated code are not important.",
+          "markdownDescription": "Instructions for the overview and the notes. Edit the default to change the focus, depth or tone. Where the agent finds the change and how it answers is fixed and not part of this prompt.\n\nApplies to new explanations. Run *Code Review Buddy: Discard and Regenerate Explanations* to redo existing ones."
+        },
+        "reviewBuddy.guide.prompt": {
+          "type": "string",
+          "editPresentation": "multilineText",
+          "default": "Scope:\n- Follow the path from where it starts to where the behavior is decided. Include unchanged files that call the changed code or are called by it.\n- Aim for 3 to 12 files. Stop at external systems.\n\nThe guide is drawn as a map and read at a glance, so keep every text short:\n- Summary: 3 to 5 points of at most 80 characters, each backed by the code that proves it.\n- Files and external systems: a role of at most 32 characters.\n- Links: a label of at most 24 characters.\n- Callouts: a title of at most 40 characters, and a body of one or two plain sentences with at most 160 characters.\n\nCallouts:\n- Point out only code that deserves attention. Say what it means for the reader, not what it does.\n- Mark the whole block that the callout is about, such as a branch or a function.\n- Connect the callouts: link every call, request and flow of data between them.\n\nTour: 4 to 9 steps in reading order.\n\nWrite identifiers, file names and values as `inline code`.",
+          "markdownDescription": "Instructions for guides. Edit the default to change their focus, size or tone. Run *Code Review Buddy: Write the Guide Again* to apply it to an existing guide."
+        },
+        "reviewBuddy.question.prompt": {
+          "type": "string",
+          "editPresentation": "multilineText",
+          "default": "- Answer the question first. Then give the reasons, as far as they help.\n- Look things up instead of guessing. Say so if the code does not tell.\n- Refer to code as `path:line`.\n- Be brief: a few sentences of Markdown, with identifiers as `inline code`.",
+          "markdownDescription": "Instructions for answers to questions about selected code. Edit the default to change their depth or tone."
+        },
+        "reviewBuddy.tests.patterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/{test,tests,__tests__,spec,specs,testdata,e2e}/**",
+            "**/{test_*,conftest}.py",
+            "**/*_{test,tests,spec}.*",
+            "**/*.{test,spec}.*",
+            "**/*{Test,Tests}.{java,kt,cs,swift}"
+          ],
+          "description": "Glob patterns, relative to the repository root, of files treated as test code."
+        },
+        "reviewBuddy.agent.path": {
+          "type": "string",
+          "default": "claude",
+          "scope": "machine",
+          "description": "Path of the Claude CLI executable."
+        },
+        "reviewBuddy.agent.model": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Model passed to the CLI, for example `sonnet`. Empty uses the CLI default."
+        },
+        "reviewBuddy.agent.effort": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Effort level passed to the CLI, for example `medium`. Empty uses the CLI default."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs --production",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "package": "npm run build && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^22.20.8",
+    "@types/picomatch": "^4.0.3",
+    "@types/vscode": "~1.101",
+    "@vscode/vsce": "^4.1.1",
+    "elkjs": "^0.12.2",
+    "esbuild": "^0.28.2",
+    "highlight.js": "^11.13.0",
+    "partial-json": "^0.1.7",
+    "picomatch": "^4.0.7",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

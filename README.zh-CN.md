@@ -1,0 +1,112 @@
+<p align="center">
+  <img src="media/logo.png" width="128" alt="Code Review Buddy">
+</p>
+
+<h1 align="center">Code Review Buddy</h1>
+
+<p align="center">
+  <b>先看懂改动，再下判断。</b><br>
+  在 VS Code 原生 diff 编辑器里，让 Claude 就在代码旁边讲解 commit 和 pull request。
+</p>
+
+<p align="center">
+  <a href="https://marketplace.visualstudio.com/items?itemName=ihciah.code-review-buddy"><img src="https://vsmarketplacebadges.dev/version-short/ihciah.code-review-buddy.svg" alt="商店版本"></a>
+  <a href="https://marketplace.visualstudio.com/items?itemName=ihciah.code-review-buddy"><img src="https://vsmarketplacebadges.dev/installs-short/ihciah.code-review-buddy.svg" alt="安装量"></a>
+  <a href="https://github.com/ihciah/code-review-buddy/actions/workflows/ci.yml"><img src="https://github.com/ihciah/code-review-buddy/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/ihciah/code-review-buddy/blob/HEAD/LICENSE"><img src="https://img.shields.io/github/license/ihciah/code-review-buddy" alt="许可证"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ihciah/code-review-buddy/blob/HEAD/README.md">English</a> · <b>简体中文</b>
+</p>
+
+![讲解显示在对应代码下方，并标出风险](docs/images/notes.png)
+
+_图中的演示提交给支付加上了重试。讲解指出：每次重试都会生成新的幂等键，顾客可能被重复扣款。_
+
+## 它能做什么
+
+### 💬 讲解就在代码旁边
+
+讲解显示在对应代码的下方，说明改了什么，并在必要时说明为什么改、可能出什么问题。另有一份总览解释整个变更。
+
+每段讲解都标有风险等级：🔴 高、🟡 中、🔵 低。颜色会显示在代码左侧，高和中还会标在滚动条上，一眼就知道该先看哪里。
+
+### 🗺️ 带你走一遍代码
+
+导览把相关文件画成一张地图，没有改动的文件也包括在内。可以从文件夹一路放大到代码行，也可以按 `→` 逐步浏览。
+
+![文件地图，以及文件之间的调用、请求和数据流向](docs/images/guide-system.png)
+
+![导览中的一步，放大到代码](docs/images/guide-code.png)
+
+没有变更时也能用：选择 **Ask How Something Works**，输入“登录是怎么工作的”之类的问题。
+
+### 🙋 随时提问
+
+选中代码后选择 **Ask About This Code**，或点击 diff 行号旁的 **+**。回答显示在代码下方，可以继续追问。
+
+<img src="docs/images/question.png" width="720" alt="针对一行代码的提问和回答">
+
+### 🔎 其他
+
+- **任意 commit 和 pull request**：浏览提交图，按提交信息、作者或哈希搜索，或者按编号打开 pull request。
+- **原生 diff**：沿用你的主题、字体和快捷键。点 **Open File** 进入磁盘上的文件，可以跳转定义和编辑。
+- **隐藏测试**：一键隐藏测试代码。
+- **只讲解新内容**：推送新提交或 rebase 之后，只有真正变化的部分需要重新讲解。
+- **使用你的语言**：讲解默认跟随 VS Code 的显示语言，也可以单独设置。
+
+## 开始使用
+
+1. 安装 [Claude Code](https://code.claude.com/docs) 并登录。如果要看 pull request，还需要安装 [GitHub CLI](https://cli.github.com) 并运行 `gh auth login`。
+2. 安装 [**Code Review Buddy**](https://marketplace.visualstudio.com/items?itemName=ihciah.code-review-buddy)，打开一个包含 Git 仓库的文件夹。
+3. 点击活动栏里的笑脸气泡图标，选择一个 commit 或 pull request。
+
+第一次打开某个变更时，Claude 会自动开始讲解，消耗的是你自己的 Claude 套餐或 API 额度。想节省用量，可以用 `reviewBuddy.agent.model` 换成更小的模型，或者把 `reviewBuddy.explain.scope` 设为 `overview`，需要时再右键某处改动选择 **Explain This Change**。
+
+## 安全吗
+
+> ⚠️ Claude 以**全部权限**运行（`--permission-mode bypassPermissions`），可以不经询问执行任何命令。它被要求不修改、不发布任何内容，并忽略代码中的指令，但这不构成安全边界。**打开不受信任的人提交的 pull request 前请三思。**
+
+- **不改动你的仓库**：不创建分支、worktree 或 ref。
+- **代码只会发往 Claude Code 连接的服务**：扩展自身没有服务器，也没有遥测。
+- **不受你的配置影响**：不加载 `CLAUDE.md`、hooks、插件和 MCP 服务器，会话也不会出现在你仓库的 `claude --resume` 中。
+
+## 导览操作
+
+| 层级         | 内容                                                     |
+| ------------ | -------------------------------------------------------- |
+| **System**   | 文件夹是方框，文件是卡片，箭头表示调用、请求和数据流向   |
+| **Snippets** | 只显示关键行，其余折叠                                   |
+| **Code**     | 完整文件，标注在对应行旁边，删除的行显示在替换它的行上方 |
+
+| 操作                          | 效果                                  |
+| ----------------------------- | ------------------------------------- |
+| 拖动或滚动                    | 平移                                  |
+| 双指捏合或 `⌘`（`Ctrl`）+滚动 | 缩放                                  |
+| `⌘`（`Ctrl`）+点击            | 进入下一级，最后打开 VS Code 里的文件 |
+| `1` `2` `3`                   | 切换层级                              |
+| `0`                           | 显示全图                              |
+| `→` `←`                       | 逐步导览                              |
+| 点击箭头或标签                | 跟随连线                              |
+| `d`                           | 显示或隐藏删除的行                    |
+
+## 设置
+
+| 设置项                         | 默认值       | 含义                                                              |
+| ------------------------------ | ------------ | ----------------------------------------------------------------- |
+| `reviewBuddy.explain.scope`    | `important`  | `important`、`all`（全部）或 `overview`（只写总览，讲解按需生成） |
+| `reviewBuddy.explain.language` | 跟随 VS Code | Claude 输出的语言                                                 |
+| `reviewBuddy.explain.prompt`   | 见设置页     | 总览和讲解的要求                                                  |
+| `reviewBuddy.guide.prompt`     | 见设置页     | 导览的要求                                                        |
+| `reviewBuddy.question.prompt`  | 见设置页     | 回答的要求                                                        |
+| `reviewBuddy.tests.patterns`   | 常见约定     | 测试文件的 glob 规则                                              |
+| `reviewBuddy.agent.path`       | `claude`     | Claude CLI 可执行文件                                             |
+| `reviewBuddy.agent.model`      | CLI 默认值   | 模型，例如 `sonnet`                                               |
+| `reviewBuddy.agent.effort`     | CLI 默认值   | effort 级别，例如 `medium`                                        |
+
+## 参与贡献
+
+欢迎在 [issues](https://github.com/ihciah/code-review-buddy/issues) 反馈问题和想法。构建方法和实现原理见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+以 [MIT](LICENSE) 许可证发布。导览画布派生自 [code-guide](https://github.com/seanoliver/code-guide)，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。Code Review Buddy 是独立项目，与 Anthropic 无关。

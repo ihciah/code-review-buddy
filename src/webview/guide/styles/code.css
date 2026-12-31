@@ -1,0 +1,201 @@
+.rows {
+  position: relative;
+  margin: 6px 0;
+  font-family: var(--mono);
+}
+
+.level-snippets .rows {
+  font-size: 18px;
+}
+
+.level-code .rows {
+  font-size: 12.5px;
+}
+
+.row {
+  position: absolute;
+  display: flex;
+  width: 100%;
+  height: var(--row-height);
+  line-height: var(--row-height);
+  white-space: pre;
+}
+
+.row .number {
+  flex: none;
+  width: 4.2em;
+  padding-right: 1.1em;
+  color: var(--vscode-editorLineNumber-foreground);
+  text-align: right;
+}
+
+.row .source {
+  flex: 1;
+  overflow: hidden;
+  padding-left: 0.3em;
+}
+
+.row .source::before {
+  display: inline-block;
+  width: 1.4ch;
+  content: "";
+}
+
+.row.explained {
+  background: color-mix(in srgb, var(--role) 11%, transparent);
+}
+
+.row.explained::before {
+  position: absolute;
+  width: 3px;
+  height: 100%;
+  background: var(--role);
+  content: "";
+}
+
+.row.explained.gotcha::before {
+  width: 4px;
+  background: repeating-linear-gradient(var(--gotcha) 0 5px, var(--role) 5px 10px);
+}
+
+.row.added {
+  --change: var(--added);
+}
+
+.row.removed {
+  --change: var(--removed);
+}
+
+.row:is(.added, .removed) {
+  background: color-mix(in srgb, var(--change) 14%, transparent);
+}
+
+.row:is(.added, .removed) .number {
+  box-shadow: inset -3px 0 var(--change);
+  color: var(--change);
+  background: color-mix(in srgb, var(--change) 16%, transparent);
+}
+
+.row:is(.added, .removed) .source::before {
+  color: var(--change);
+  content: "+";
+}
+
+.row.removed .source::before {
+  content: "−";
+}
+
+.row.fold {
+  color: var(--dim);
+  background: repeating-linear-gradient(
+    135deg,
+    light-dark(#00000008, #ffffff08) 0 6px,
+    transparent 6px 12px
+  );
+  font-style: italic;
+}
+
+.chips {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+  transform: translateY(-50%);
+}
+
+.chip,
+.edge-label {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--kind) 50%, transparent);
+  border-radius: 999px;
+  color: var(--kind);
+  background: var(--background);
+  font-family: var(--vscode-font-family);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip {
+  padding: 0 0.6em;
+  font-size: 0.84em;
+  line-height: 1.45;
+}
+
+.chip:hover,
+.edge-label:hover {
+  border-color: var(--kind);
+}
+
+.external .chip {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 0.6em;
+}
+
+.level-snippets .external .chip {
+  font-size: 16px;
+}
+
+.call {
+  --kind: var(--call);
+}
+
+.http {
+  --kind: var(--http);
+}
+
+.data {
+  --kind: var(--data);
+}
+
+/* Colors of GitHub's themes */
+
+.hljs-comment,
+.hljs-quote {
+  color: light-dark(#6e7781, #8b949e);
+}
+
+.hljs-keyword,
+.hljs-type,
+.hljs-doctag,
+.hljs-template-tag,
+.hljs-template-variable,
+.hljs-variable.language_ {
+  color: light-dark(#cf222e, #ff7b72);
+}
+
+.hljs-title {
+  color: light-dark(#8250df, #d2a8ff);
+}
+
+.hljs-attr,
+.hljs-attribute,
+.hljs-literal,
+.hljs-meta,
+.hljs-number,
+.hljs-operator,
+.hljs-variable,
+.hljs-section,
+.hljs-selector-attr,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: light-dark(#0550ae, #79c0ff);
+}
+
+.hljs-regexp,
+.hljs-string {
+  color: light-dark(#0a3069, #a5d6ff);
+}
+
+.hljs-built_in,
+.hljs-symbol {
+  color: light-dark(#953800, #ffa657);
+}
+
+.hljs-name,
+.hljs-selector-tag {
+  color: light-dark(#116329, #7ee787);
+}

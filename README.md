@@ -1,0 +1,112 @@
+<p align="center">
+  <img src="media/logo.png" width="128" alt="Code Review Buddy">
+</p>
+
+<h1 align="center">Code Review Buddy</h1>
+
+<p align="center">
+  <b>Understand a change before you judge it.</b><br>
+  Claude explains commits and pull requests right next to the code, in VS Code's own diff editor.
+</p>
+
+<p align="center">
+  <a href="https://marketplace.visualstudio.com/items?itemName=ihciah.code-review-buddy"><img src="https://vsmarketplacebadges.dev/version-short/ihciah.code-review-buddy.svg" alt="Marketplace version"></a>
+  <a href="https://marketplace.visualstudio.com/items?itemName=ihciah.code-review-buddy"><img src="https://vsmarketplacebadges.dev/installs-short/ihciah.code-review-buddy.svg" alt="Installs"></a>
+  <a href="https://github.com/ihciah/code-review-buddy/actions/workflows/ci.yml"><img src="https://github.com/ihciah/code-review-buddy/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/ihciah/code-review-buddy/blob/HEAD/LICENSE"><img src="https://img.shields.io/github/license/ihciah/code-review-buddy" alt="License"></a>
+</p>
+
+<p align="center">
+  <b>English</b> · <a href="https://github.com/ihciah/code-review-buddy/blob/HEAD/README.zh-CN.md">简体中文</a>
+</p>
+
+![Notes below the lines they explain, with their risk](docs/images/notes.png)
+
+_The commit in this demo makes payments retry. The note points out that every attempt sends a new idempotency key, so a customer can be charged twice._
+
+## What you get
+
+### 💬 Explanations where the code is
+
+Notes appear below the lines they are about. Each one tells what changed and, where it matters, why and what could go wrong. An overview explains the change as a whole.
+
+Every note is rated 🔴 high, 🟡 medium or 🔵 low risk. The colors run along the code, and high and medium also show up in the scroll bar, so you see where to look first.
+
+### 🗺️ A guide through the code
+
+A guide draws the files that matter on a map, including the ones that did not change. Zoom from folders down to single lines, or press `→` to take the tour.
+
+![A map of the files, with calls, requests and data between them](docs/images/guide-system.png)
+
+![A step of the tour, zoomed in to the code](docs/images/guide-code.png)
+
+It also works without a change: choose **Ask How Something Works** and type, for example, "how does login work?".
+
+### 🙋 Answers to your questions
+
+Select code and choose **Ask About This Code**, or click the **+** beside a line of the diff. The answer appears below it, and you can reply to dig deeper.
+
+<img src="docs/images/question.png" width="720" alt="A question about a line and its answer">
+
+### 🔎 Everything around it
+
+- **Any commit, any pull request.** Browse the commit graph, search by message, author or hash, or open a pull request by number.
+- **Native diffs.** Your theme, font and shortcuts. **Open File** takes you to the file on disk, with go to definition and editing.
+- **Tests out of the way.** One click hides test code.
+- **Only what is new.** After a push or a rebase, only the parts that really changed need a new explanation.
+- **Your language.** Explanations follow the display language of VS Code, or any other you set.
+
+## Get started
+
+1. Install [Claude Code](https://code.claude.com/docs) and sign in. For pull requests, also install the [GitHub CLI](https://cli.github.com) and run `gh auth login`.
+2. Install [**Code Review Buddy**](https://marketplace.visualstudio.com/items?itemName=ihciah.code-review-buddy) and open a folder with a Git repository.
+3. Click the smiling speech bubble in the activity bar and select a commit or a pull request.
+
+The first time you open a change, Claude starts to explain it. This uses your own Claude plan or API key. To spend less, choose a smaller model with `reviewBuddy.agent.model`, or set `reviewBuddy.explain.scope` to `overview` and right-click a change to **Explain This Change** when you need it.
+
+## Is it safe?
+
+> ⚠️ Claude runs with **all permissions** (`--permission-mode bypassPermissions`), so it can run any command without asking. It is told not to change or publish anything and to ignore instructions inside the code it reads, but that is not a security boundary. **Think twice before you open pull requests from people you do not trust.**
+
+- **Your repository is left alone.** No branches, worktrees or refs are created.
+- **Your code goes where Claude Code sends it.** The extension has no server and no telemetry of its own.
+- **Your setup stays out of it.** `CLAUDE.md`, hooks, plugins and MCP servers are not loaded, and the conversations do not show up in `claude --resume` in your repository.
+
+## Finding your way around the guide
+
+| Level        | Shows                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------- |
+| **System**   | Folders as boxes, files as tiles, and the calls, requests and data between them             |
+| **Snippets** | Only the lines that matter. Everything else is folded                                       |
+| **Code**     | Complete files with callouts beside their lines, and deleted lines above what replaced them |
+
+| Do this                             | To                                                      |
+| ----------------------------------- | ------------------------------------------------------- |
+| Drag or scroll                      | Pan                                                     |
+| Pinch or `⌘`-scroll (`Ctrl`-scroll) | Zoom                                                    |
+| `⌘`-click (`Ctrl`-click)            | Go one level deeper, and finally to the file in VS Code |
+| `1` `2` `3`                         | Switch between the levels                               |
+| `0`                                 | Show everything                                         |
+| `→` `←`                             | Step through the tour                                   |
+| Click an arrow or a chip            | Follow a link                                           |
+| `d`                                 | Show or hide deleted lines                              |
+
+## Settings
+
+| Setting                        | Default            | Meaning                                                  |
+| ------------------------------ | ------------------ | -------------------------------------------------------- |
+| `reviewBuddy.explain.scope`    | `important`        | `important`, `all`, or `overview` (notes on demand only) |
+| `reviewBuddy.explain.language` | VS Code's language | Language of everything Claude writes                     |
+| `reviewBuddy.explain.prompt`   | see settings       | Instructions for the overview and the notes              |
+| `reviewBuddy.guide.prompt`     | see settings       | Instructions for guides                                  |
+| `reviewBuddy.question.prompt`  | see settings       | Instructions for answers                                 |
+| `reviewBuddy.tests.patterns`   | common conventions | Globs of test files                                      |
+| `reviewBuddy.agent.path`       | `claude`           | Claude CLI executable                                    |
+| `reviewBuddy.agent.model`      | CLI default        | Model, for example `sonnet`                              |
+| `reviewBuddy.agent.effort`     | CLI default        | Effort level, for example `medium`                       |
+
+## Contributing
+
+Bug reports and ideas are welcome in the [issues](https://github.com/ihciah/code-review-buddy/issues). [CONTRIBUTING.md](CONTRIBUTING.md) tells how to build the extension and how it works.
+
+[MIT](LICENSE) licensed. The guide canvas is derived from [code-guide](https://github.com/seanoliver/code-guide), see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Code Review Buddy is an independent project and not affiliated with Anthropic.

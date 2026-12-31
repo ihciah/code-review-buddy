@@ -59,6 +59,7 @@ const GUIDE_SCHEMA = {
           "The last line, copied verbatim, if the callout is about a block that is longer than the quote. The first occurrence after the quote counts, so choose a distinctive line.",
         ),
         role: {
+          type: "string",
           enum: ["core", "supporting", "plumbing", "contract", "test"],
           description:
             "core does what the guide is about; supporting changes how that runs; plumbing passes things along; contract defines types, schemas or APIs; test pins the behavior.",
@@ -80,7 +81,7 @@ const GUIDE_SCHEMA = {
         at: text(
           "The line where it happens, such as the call, copied verbatim. Only if `from` is a callout and that is not its first line.",
         ),
-        kind: { enum: ["call", "http", "data"] },
+        kind: { type: "string", enum: ["call", "http", "data"] },
         label: text("A few words."),
       },
       ["from", "to", "kind", "label"],
@@ -125,7 +126,7 @@ export const ANSWER_SCHEMA = {
             title: content("The point in a few words. Markdown."),
             change: content("What the code does now and what is different. Markdown."),
             motivation: text("Why it was done. Only if that is not obvious. Markdown."),
-            risk: { enum: RISKS, description: "How much can go wrong." },
+            risk: { type: "string", enum: RISKS, description: "How much can go wrong." },
             concern: text("What could go wrong. Only if the risk is medium or high. Markdown."),
           },
           ["title", "change", "risk"],

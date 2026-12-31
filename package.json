@@ -32,6 +32,9 @@
     "pull request",
     "diff",
     "claude",
+    "codex",
+    "antigravity",
+    "zcode",
     "git graph"
   ],
   "main": "./dist/extension.js",
@@ -47,7 +50,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false,
-      "description": "Code Review Buddy runs git, gh and the Claude CLI on the repository."
+      "description": "Code Review Buddy runs git, gh and the CLI of a coding agent on the repository."
     },
     "virtualWorkspaces": false
   },
@@ -218,6 +221,12 @@
         "category": "Code Review Buddy"
       },
       {
+        "command": "reviewBuddy.configureAgent",
+        "title": "Configure Agent",
+        "category": "Code Review Buddy",
+        "icon": "$(settings-gear)"
+      },
+      {
         "command": "reviewBuddy.guideThroughChange",
         "title": "Guide Me Through This Change",
         "category": "Code Review Buddy",
@@ -321,6 +330,11 @@
           "group": "2_settings"
         },
         {
+          "command": "reviewBuddy.configureAgent",
+          "when": "view == reviewBuddy.changes",
+          "group": "2_settings"
+        },
+        {
           "command": "reviewBuddy.guideThroughChange",
           "when": "view == reviewBuddy.changes && reviewBuddy.active && !reviewBuddy.guideRunning",
           "group": "navigation@4"
@@ -347,6 +361,11 @@
         },
         {
           "command": "reviewBuddy.editPrompt",
+          "when": "view == reviewBuddy.guide",
+          "group": "2_settings"
+        },
+        {
+          "command": "reviewBuddy.configureAgent",
           "when": "view == reviewBuddy.guide",
           "group": "2_settings"
         }
@@ -422,6 +441,10 @@
         },
         {
           "command": "reviewBuddy.editPrompt",
+          "when": "workbenchState != empty"
+        },
+        {
+          "command": "reviewBuddy.configureAgent",
           "when": "workbenchState != empty"
         },
         {
@@ -547,21 +570,95 @@
           ],
           "description": "Glob patterns, relative to the repository root, of files treated as test code."
         },
-        "reviewBuddy.agent.path": {
+        "reviewBuddy.agent.kind": {
           "type": "string",
+          "enum": [
+            "claude",
+            "codex",
+            "antigravity",
+            "zcode",
+            "pi"
+          ],
+          "enumItemLabels": [
+            "Claude Code",
+            "Codex",
+            "Antigravity",
+            "ZCode",
+            "Pi"
+          ],
           "default": "claude",
           "scope": "machine",
-          "description": "Path of the Claude CLI executable."
+          "markdownDescription": "The agent that explains the code. Run *Code Review Buddy: Configure Agent* to see which ones are installed."
         },
-        "reviewBuddy.agent.model": {
+        "reviewBuddy.agent.claude.path": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Model passed to the CLI, for example `sonnet`. Empty uses the CLI default."
+          "scope": "machine",
+          "markdownDescription": "Path of the Claude Code executable. Empty looks for `claude` in the `PATH` and in `~/.local/bin`."
         },
-        "reviewBuddy.agent.effort": {
+        "reviewBuddy.agent.claude.model": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Effort level passed to the CLI, for example `medium`. Empty uses the CLI default."
+          "markdownDescription": "Model that Claude Code uses, for example `sonnet`. Empty uses the default of its CLI."
+        },
+        "reviewBuddy.agent.claude.effort": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Effort level that Claude Code uses, for example `medium`. Empty uses the default of its CLI."
+        },
+        "reviewBuddy.agent.codex.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Path of the Codex executable. Empty looks for `codex` in the `PATH` and in `~/.local/bin`."
+        },
+        "reviewBuddy.agent.codex.model": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Model that Codex uses, for example `gpt-6.3-astra`. Empty uses the default of its CLI."
+        },
+        "reviewBuddy.agent.codex.effort": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Effort level that Codex uses, for example `medium`. Empty uses the default of its CLI."
+        },
+        "reviewBuddy.agent.antigravity.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Path of the Antigravity executable. Empty looks for `agy` in the `PATH` and in `~/.local/bin`."
+        },
+        "reviewBuddy.agent.antigravity.model": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Model that Antigravity uses, for example `gemini-4-hydrogen-medium`. Empty uses the default of its CLI."
+        },
+        "reviewBuddy.agent.antigravity.effort": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Effort level that Antigravity uses, for example `medium`. Empty uses the default of its CLI."
+        },
+        "reviewBuddy.agent.zcode.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Path of the ZCode executable. Empty looks for `zcode` in the `PATH` and in `~/.local/bin`."
+        },
+        "reviewBuddy.agent.pi.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Path of the Pi executable. Empty looks for `pi` in the `PATH` and in `~/.local/bin`."
+        },
+        "reviewBuddy.agent.pi.model": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Model that Pi uses, for example `anthropic/claude-sonnet-5-6`. Empty uses the default of its CLI."
+        },
+        "reviewBuddy.agent.pi.effort": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Effort level that Pi uses, for example `medium`. Empty uses the default of its CLI."
         }
       }
     }

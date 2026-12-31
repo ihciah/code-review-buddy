@@ -6,7 +6,8 @@
 
 <p align="center">
   <b>Understand a change before you judge it.</b><br>
-  Claude explains commits and pull requests right next to the code, in VS Code's own diff editor.
+  Your coding agent explains commits and pull requests right next to the code, in VS Code's own diff editor.
+  Works with Claude Code, Codex, Antigravity, ZCode and Pi.
 </p>
 
 <p align="center">
@@ -58,19 +59,26 @@ Select code and choose **Ask About This Code**, or click the **+** beside a line
 
 ## Get started
 
-1. Install [Claude Code](https://code.claude.com/docs) and sign in. For pull requests, also install the [GitHub CLI](https://cli.github.com) and run `gh auth login`.
+1. Install one of these agents and sign in: [Claude Code](https://code.claude.com/docs), [Codex](https://developers.openai.com/codex/cli), [Antigravity](https://antigravity.google/docs/cli/), [ZCode](https://github.com/zai-org/ZCode) or [Pi](https://pi.dev). For pull requests, also install the [GitHub CLI](https://cli.github.com) and run `gh auth login`.
 2. Install [**Code Review Buddy**](https://marketplace.visualstudio.com/items?itemName=ihciah.code-review-buddy) and open a folder with a Git repository.
-3. Click the smiling speech bubble in the activity bar and select a commit or a pull request.
+3. Unless you use Claude Code, run **Code Review Buddy: Configure Agent** and choose your agent. The page shows which ones it found. If it found the wrong executable or none, enter the path.
+4. Click the smiling speech bubble in the activity bar and select a commit or a pull request.
 
-The first time you open a change, Claude starts to explain it. This uses your own Claude plan or API key. To spend less, choose a smaller model with `reviewBuddy.agent.model`, or set `reviewBuddy.explain.scope` to `overview` and right-click a change to **Explain This Change** when you need it.
+The first time you open a change, the agent starts to explain it. This uses your own plan or API key. To spend less, choose a smaller model on the same page, or set `reviewBuddy.explain.scope` to `overview` and right-click a change to **Explain This Change** when you need it.
 
 ## Is it safe?
 
-> ⚠️ Claude runs with **all permissions** (`--permission-mode bypassPermissions`), so it can run any command without asking. It is told not to change or publish anything and to ignore instructions inside the code it reads, but that is not a security boundary. **Think twice before you open pull requests from people you do not trust.**
+> ⚠️ The agent runs with **all permissions**, so it can run any command without asking. It is told not to change or publish anything and to ignore instructions inside the code it reads, but that is not a security boundary. **Think twice before you open pull requests from people you do not trust.**
 
 - **Your repository is left alone.** No branches, worktrees or refs are created.
-- **Your code goes where Claude Code sends it.** The extension has no server and no telemetry of its own.
-- **Your setup stays out of it.** `CLAUDE.md`, hooks, plugins and MCP servers are not loaded, and the conversations do not show up in `claude --resume` in your repository.
+- **Your code goes where your agent sends it.** The extension has no server and no telemetry of its own.
+- **Your setup stays out of it, as far as the agent allows.** The conversations run in a directory of their own, and this is what they load:
+
+| Agent              | Your instructions, hooks and plugins | Your MCP servers |
+| ------------------ | ------------------------------------ | ---------------- |
+| Claude Code, Pi    | Not loaded                           | Not loaded       |
+| Codex              | Not loaded                           | Loaded           |
+| Antigravity, ZCode | Loaded                               | Loaded           |
 
 ## Finding your way around the guide
 
@@ -93,20 +101,23 @@ The first time you open a change, Claude starts to explain it. This uses your ow
 
 ## Settings
 
-| Setting                        | Default            | Meaning                                                  |
-| ------------------------------ | ------------------ | -------------------------------------------------------- |
-| `reviewBuddy.explain.scope`    | `important`        | `important`, `all`, or `overview` (notes on demand only) |
-| `reviewBuddy.explain.language` | VS Code's language | Language of everything Claude writes                     |
-| `reviewBuddy.explain.prompt`   | see settings       | Instructions for the overview and the notes              |
-| `reviewBuddy.guide.prompt`     | see settings       | Instructions for guides                                  |
-| `reviewBuddy.question.prompt`  | see settings       | Instructions for answers                                 |
-| `reviewBuddy.tests.patterns`   | common conventions | Globs of test files                                      |
-| `reviewBuddy.agent.path`       | `claude`           | Claude CLI executable                                    |
-| `reviewBuddy.agent.model`      | CLI default        | Model, for example `sonnet`                              |
-| `reviewBuddy.agent.effort`     | CLI default        | Effort level, for example `medium`                       |
+| Setting                           | Default             | Meaning                                                                   |
+| --------------------------------- | ------------------- | ------------------------------------------------------------------------- |
+| `reviewBuddy.explain.scope`       | `important`         | `important`, `all`, or `overview` (notes on demand only)                  |
+| `reviewBuddy.explain.language`    | VS Code's language  | Language of everything the agent writes                                   |
+| `reviewBuddy.explain.prompt`      | see settings        | Instructions for the overview and the notes                               |
+| `reviewBuddy.guide.prompt`        | see settings        | Instructions for guides                                                   |
+| `reviewBuddy.question.prompt`     | see settings        | Instructions for answers                                                  |
+| `reviewBuddy.tests.patterns`      | common conventions  | Globs of test files                                                       |
+| `reviewBuddy.agent.kind`          | `claude`            | `claude`, `codex`, `antigravity`, `zcode` or `pi`                         |
+| `reviewBuddy.agent.<kind>.path`   | found automatically | Executable of that agent. Empty looks in the `PATH` and in `~/.local/bin` |
+| `reviewBuddy.agent.<kind>.model`  | CLI default         | Model, for example `sonnet`. ZCode uses the one chosen in ZCode           |
+| `reviewBuddy.agent.<kind>.effort` | CLI default         | Effort level, for example `medium`. Not for ZCode                         |
+
+**Code Review Buddy: Configure Agent** shows the settings of the agents on one page.
 
 ## Contributing
 
 Bug reports and ideas are welcome in the [issues](https://github.com/ihciah/code-review-buddy/issues). [CONTRIBUTING.md](CONTRIBUTING.md) tells how to build the extension and how it works.
 
-[MIT](LICENSE) licensed. The guide canvas is derived from [code-guide](https://github.com/seanoliver/code-guide), see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Code Review Buddy is an independent project and not affiliated with Anthropic.
+[MIT](LICENSE) licensed. The guide canvas is derived from [code-guide](https://github.com/seanoliver/code-guide), see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Code Review Buddy is an independent project and not affiliated with the makers of these agents.

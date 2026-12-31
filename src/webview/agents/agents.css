@@ -1,0 +1,148 @@
+body {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 24px 32px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.6em;
+  font-weight: 500;
+}
+
+.hint,
+.status {
+  color: var(--vscode-descriptionForeground);
+}
+
+.agent {
+  margin-top: 8px;
+  border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border));
+  border-radius: 4px;
+}
+
+.agent.chosen {
+  border-color: var(--vscode-focusBorder);
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.title input {
+  align-self: center;
+  margin: 0;
+  accent-color: var(--vscode-focusBorder);
+}
+
+.name {
+  flex: none;
+  font-weight: 600;
+}
+
+.status {
+  flex: 1;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.status.problem {
+  color: var(--vscode-errorForeground);
+}
+
+.fields {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 12px 12px;
+}
+
+.chosen .fields {
+  display: flex;
+}
+
+.fields .hint {
+  margin: 0;
+}
+
+.path {
+  display: flex;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
+.field span {
+  flex: none;
+  width: 4em;
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 2px;
+  font: inherit;
+}
+
+.field input::placeholder {
+  color: var(--vscode-input-placeholderForeground);
+}
+
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: calc(4em + 8px);
+}
+
+.others:empty {
+  display: none;
+}
+
+button {
+  padding: 4px 10px;
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 2px;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+button.secondary {
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+}
+
+button.secondary:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+input:focus,
+button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}

@@ -4,7 +4,7 @@ import * as vscode from "vscode";
 export function loadPage(
   webview: vscode.Webview,
   extension: vscode.Uri,
-  page: "graph" | "guide",
+  page: "graph" | "guide" | "agents",
   body = "",
 ): void {
   const root = vscode.Uri.joinPath(extension, "dist", "webview");
@@ -12,7 +12,7 @@ export function loadPage(
   const asset = (type: string) =>
     webview.asWebviewUri(vscode.Uri.joinPath(root, `${page}.${type}`));
   const source = webview.cspSource;
-  // Both pages position their content with inline styles.
+  // The graph and the guide position their content with inline styles.
   const csp = `default-src 'none'; script-src ${source}; style-src ${source} 'unsafe-inline'`;
   webview.html = `<!DOCTYPE html>
 <html lang="en">

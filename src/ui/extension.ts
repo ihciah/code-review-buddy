@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 import type { FileChange, ReviewTarget } from "../core/model";
 import type { Part } from "../core/notes";
 import { snapshotsDirectory } from "../review/store";
+import { AgentPage } from "./agentPage";
 import { AgentTree } from "./agentTree";
 import { ChangesView } from "./changesView";
 import { DiscussionsView } from "./discussionsView";
@@ -42,6 +43,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const views = { changes, notes, documents, guide, discussions };
   const reviews = new ReviewController(context, storageUri.fsPath, views);
   controllers = [reviews, guide];
+
+  const agentPage = new AgentPage(context.extensionUri);
 
   const requireRepository = () => {
     if (repositories.current) return repositories.current;
@@ -95,6 +98,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     openCanvas: (callout?: string) => guide.openCanvas(callout),
     openCode: (path: string, line: number) => guide.openCode(path, line),
     editPrompt,
+    configureAgent: () => agentPage.open(),
   };
   for (const [name, handler] of Object.entries(commands)) {
     const run = (...args: never[]) => reportErrors(Promise.resolve().then(() => handler(...args)));
@@ -103,7 +107,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   subscriptions.push(
     ...[notes, callouts, discussions, documents.register()],
-    onDidChangeSettings(() => reviews.render()),
+    onDidChangeSettings(() => {
+      reviews.render();
+      agentPage.render();
+    }),
     vscode.window.registerWebviewViewProvider("reviewBuddy.graph", graph, {
       webviewOptions: { retainContextWhenHidden: true },
     }),

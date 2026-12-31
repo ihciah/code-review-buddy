@@ -133,6 +133,8 @@ export class GitRepo {
       [
         // Links could point outside the snapshot, so they are written as plain files.
         ...["-c", "core.symlinks=false"],
+        // The storage directory is deep, and Windows stops at 260 characters unless git is told.
+        ...["-c", "core.longpaths=true"],
         ...["--git-dir", await this.commonDir(), "--work-tree", workTree],
         ...["read-tree", "-m", "-u", revision],
       ],

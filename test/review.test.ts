@@ -36,7 +36,7 @@ beforeEach(() => {
   onChange = () => {};
   context = {
     repo: temp.repo,
-    github: new GitHub(temp.repo),
+    forge: new GitHub(temp.repo),
     storage: join(temp.directory, "storage"),
     settings: () => settings,
     readWorkingTree: (path) => readFile(join(temp.root, path), "utf8"),
@@ -67,7 +67,7 @@ const passage = (line: number, text: string): Passage => ({
 function pullRequest(): { target: ReviewTarget; push(content: string): void } {
   const base = temp.commit("base", { "a.txt": lines() });
   let head = base;
-  context.github.resolve = async () => ({ title: "PR", base, head });
+  context.forge.resolve = async () => ({ title: "PR", base, head });
   return {
     target: { kind: "pullRequest", number: 7 },
     push: (content) => {

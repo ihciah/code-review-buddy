@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
-import { GitHub, type PullRequestSummary } from "../adapters/github";
+import { type Forge, forgeOf, type PullRequestSummary } from "../adapters/forge";
 import type { Repositories } from "./repositories";
+import { gitlabHosts } from "./settings";
 
 /** The default of `gh pr list`. */
 const PAGE_SIZE = 30;
@@ -12,6 +13,8 @@ export class PullRequestsView implements vscode.TreeDataProvider<Node> {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
   private readonly tree: vscode.TreeView<Node>;
+  /** Where the listed pull requests come from. */
+  private forge: Forge | undefined;
   private query = "";
   private limit = PAGE_SIZE;
   /** Identifies the latest load. Older ones must not change the message anymore. */
@@ -41,9 +44,12 @@ export class PullRequestsView implements vscode.TreeDataProvider<Node> {
   }
 
   async search(): Promise<void> {
+    const repo = this.repositories.current;
+    if (!repo) return;
+    const { noun, searchHelp } = await forgeOf(repo, gitlabHosts());
     const query = await vscode.window.showInputBox({
-      title: "Search Pull Requests",
-      prompt: "GitHub search syntax, for example: is:merged author:@me. Empty lists open ones.",
+      title: `Search ${titleOf(noun)}s`,
+      prompt: searchHelp,
       value: this.query,
     });
     if (query === undefined) return;
@@ -61,8 +67,13 @@ export class PullRequestsView implements vscode.TreeDataProvider<Node> {
     };
     this.tree.description = this.query;
     try {
-      const found = await new GitHub(repo).list(this.query, this.limit);
-      setMessage(found.length === 0 ? "No pull requests found." : undefined);
+      const forge = await forgeOf(repo, gitlabHosts());
+      if (this.latest === load) {
+        this.forge = forge;
+        this.tree.title = `${titleOf(forge.noun)}s`;
+      }
+      const found = await forge.list(this.query, this.limit);
+      setMessage(found.length === 0 ? `No ${forge.noun}s found.` : undefined);
       return found.length < this.limit ? found : [...found, LOAD_MORE];
     } catch (error) {
       setMessage((error as Error).message);
@@ -76,13 +87,20 @@ export class PullRequestsView implements vscode.TreeDataProvider<Node> {
       item.command = { title: "Load More", command: this.loadMoreCommand };
       return item;
     }
-    const item = new vscode.TreeItem(`#${pr.number} ${pr.title}`);
-    item.description = `+${pr.additions} −${pr.deletions} · ${pr.author.login}`;
-    item.tooltip = `#${pr.number} ${pr.title}`;
+    const item = new vscode.TreeItem(`${this.forge?.sign}${pr.number} ${pr.title}`);
+    const { additions, deletions, author } = pr;
+    const counts = additions === undefined ? "" : `+${additions} −${deletions} · `;
+    item.description = `${counts}${author.login}`;
+    item.tooltip = item.label as string;
     item.iconPath = new vscode.ThemeIcon(
       pr.isDraft ? "git-pull-request-draft" : "git-pull-request",
     );
     item.command = { title: "Review", command: this.openCommand, arguments: [pr.number] };
     return item;
   }
+}
+
+/** "merge request" as "Merge Request". */
+export function titleOf(noun: string): string {
+  return noun.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }

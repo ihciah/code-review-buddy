@@ -32,6 +32,17 @@ describe("GitRepo", () => {
     );
   });
 
+  it("reads files by object id", async () => {
+    const [first, second] = ["é\n\nb", ""];
+    const head = temp.commit("files", { a: first, b: second });
+    const ids = ["a", "b"].map((path) => temp.git("rev-parse", `${head}:${path}`));
+    const contents = await temp.repo.readBlobs([ids[0] ?? "", "0".repeat(40), ids[1] ?? ""]);
+    expect([...contents]).toEqual([
+      [ids[0], first],
+      [ids[1], second],
+    ]);
+  });
+
   it("reads nothing from a new repository and reports failures", async () => {
     expect(await readLog()).toEqual([]);
     await expect(readLog(["refs/heads/gone"])).rejects.toThrow("refs/heads/gone");

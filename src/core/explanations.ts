@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { FileChange, Hunk } from "./model";
 import { type Headings, type Note, RISKS } from "./notes";
+import { ROLES, type Role } from "./roles";
 
 export type Scope = "important" | "all" | "overview";
 
@@ -10,7 +11,7 @@ export interface HunkExplanation {
   test: boolean;
   /** From top to bottom. */
   notes?: Note[];
-  /** Headings of the parts of these notes, in their language. */
+  /** Words that go with these notes, in their language. */
   headings?: Headings;
 }
 
@@ -75,7 +76,7 @@ export function mergePartial(known: Explanations, answer: Answer, asked: Gap): v
 /** Only complete answers have been checked against the schema. */
 function areNotes(notes: unknown): notes is Note[] {
   const isNote = (note: Note | undefined) =>
-    note?.title && note.change && RISKS.includes(note.risk);
+    note?.title && note.change && RISKS.includes(note.risk) && ROLES.includes(note.role as Role);
   return Array.isArray(notes) && notes.every(isNote);
 }
 

@@ -1,5 +1,6 @@
 import { firstLine } from "./diff";
 import type { Hunk } from "./model";
+import type { Role } from "./roles";
 
 export const RISKS = ["high", "medium", "low"] as const;
 
@@ -11,7 +12,16 @@ export const PARTS = ["change", "motivation", "concern"] as const;
 
 export type Part = (typeof PARTS)[number];
 
-export type Headings = Partial<Record<Part, string>>;
+/** What the reader sees of a note besides its text. The agent translates it with the notes. */
+export const WORDS = {
+  ...{ change: "Change", motivation: "Motivation", concern: "Risk" },
+  ...{ high: "High risk", medium: "Medium risk", low: "Low risk" },
+  ...{ core: "Core", supporting: "Supporting", plumbing: "Plumbing", contract: "Contract" },
+  test: "Test",
+} satisfies Record<Part | Risk | Role, string>;
+
+/** Translations of these words. Notes from older versions only have some. */
+export type Headings = Partial<Record<keyof typeof WORDS, string>>;
 
 /** Explains some lines of a hunk. They end where the next note starts. */
 export interface Note {
@@ -19,6 +29,8 @@ export interface Note {
   from?: string;
   title: string;
   risk: Risk;
+  /** Unset in notes from older versions. */
+  role?: Role;
   /** What the code does now. */
   change: string;
   /** Why it was done, unless that is obvious. */

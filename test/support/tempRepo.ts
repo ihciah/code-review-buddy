@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -22,6 +22,13 @@ export class TempRepo {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
+  }
+
+  /** Compares two files that need not be part of the repository. */
+  diffFiles(before: string, after: string): string {
+    const args = ["diff", "--no-index", "--unified=0", before, after];
+    // Exits with 1 if there is a difference.
+    return spawnSync("git", args, { cwd: this.root, encoding: "utf8" }).stdout;
   }
 
   write(path: string, content: string): void {

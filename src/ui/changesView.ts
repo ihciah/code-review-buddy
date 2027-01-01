@@ -16,11 +16,16 @@ const STATUS: Record<FileStatus, [name: string, color: string]> = {
 export interface ListedFile {
   file: FileChange;
   isTest: boolean;
+  /** Lines that are shown. */
+  additions: number;
+  deletions: number;
+  /** Test code inside of the file is hidden. */
+  isPartial: boolean;
 }
 
 export interface ChangesState {
   files: ListedFile[];
-  hiddenTests: number;
+  hiddenFiles: number;
   message: string | undefined;
   /** What the agent did so far, if it is working. */
   steps: readonly string[] | undefined;
@@ -60,14 +65,13 @@ export class ChangesView implements vscode.FileDecorationProvider {
     return [overview, ...files.map((listed) => this.toNode(listed))];
   }
 
-  private toNode({ file, isTest }: ListedFile): TreeNode {
+  private toNode({ file, isTest, additions, deletions, isPartial }: ListedFile): TreeNode {
     const directory = posix.dirname(file.path);
-    const counts = file.binary ? "binary" : `+${file.additions} −${file.deletions}`;
+    const counts = file.binary ? "binary" : `+${additions} −${deletions}`;
+    const tests = isPartial ? "tests hidden" : isTest && "test";
     return {
       label: posix.basename(file.path),
-      description: [counts, isTest && "test", directory !== "." && directory]
-        .filter(Boolean)
-        .join(" · "),
+      description: [counts, tests, directory !== "." && directory].filter(Boolean).join(" · "),
       tooltip: file.oldPath === file.path ? file.path : `${file.oldPath} → ${file.path}`,
       icon: isTest ? new vscode.ThemeIcon("beaker") : vscode.ThemeIcon.File,
       // A scheme of its own keeps the decorations of the working tree away.
@@ -82,12 +86,16 @@ function isSameList(a: ListedFile[] | undefined, b: ListedFile[] | undefined): b
   if (!a || !b) return a === b;
   return (
     a.length === b.length &&
-    a.every(({ file, isTest }, i) => file === b[i]?.file && isTest === b[i]?.isTest)
+    a.every((listed, i) => {
+      const { file, isTest, additions, deletions } = b[i] ?? {};
+      const isSameSize = listed.additions === additions && listed.deletions === deletions;
+      return listed.file === file && listed.isTest === isTest && isSameSize;
+    })
   );
 }
 
-function summarize({ files, hiddenTests }: ChangesState): string {
-  const total = (key: "additions" | "deletions") => files.reduce((sum, f) => sum + f.file[key], 0);
-  const hidden = hiddenTests > 0 ? `, ${hiddenTests} hidden` : "";
+function summarize({ files, hiddenFiles }: ChangesState): string {
+  const total = (key: "additions" | "deletions") => files.reduce((sum, f) => sum + f[key], 0);
+  const hidden = hiddenFiles > 0 ? `, ${hiddenFiles} hidden` : "";
   return `+${total("additions")} −${total("deletions")} · files: ${files.length}${hidden}`;
 }

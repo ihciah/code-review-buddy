@@ -173,7 +173,7 @@
       },
       {
         "command": "reviewBuddy.refresh",
-        "title": "Refresh Explanations",
+        "title": "Refresh Explanations (Not Up to Date)",
         "category": "Code Review Buddy",
         "icon": "$(sync)"
       },
@@ -187,6 +187,15 @@
         "command": "reviewBuddy.regenerate",
         "title": "Discard and Regenerate Explanations",
         "category": "Code Review Buddy"
+      },
+      {
+        "command": "reviewBuddy.regenerateCurrent",
+        "title": "Regenerate Explanations (Already Up to Date)",
+        "category": "Code Review Buddy",
+        "icon": {
+          "light": "media/redo-light.svg",
+          "dark": "media/redo-dark.svg"
+        }
       },
       {
         "command": "reviewBuddy.explainChange",
@@ -240,7 +249,7 @@
       },
       {
         "command": "reviewBuddy.refreshGuide",
-        "title": "Refresh Guide",
+        "title": "Refresh Guide (Not Up to Date)",
         "category": "Code Review Buddy",
         "icon": "$(sync)"
       },
@@ -248,6 +257,15 @@
         "command": "reviewBuddy.recreateGuide",
         "title": "Write the Guide Again",
         "category": "Code Review Buddy"
+      },
+      {
+        "command": "reviewBuddy.recreateCurrentGuide",
+        "title": "Write the Guide Again (Already Up to Date)",
+        "category": "Code Review Buddy",
+        "icon": {
+          "light": "media/redo-light.svg",
+          "dark": "media/redo-dark.svg"
+        }
       },
       {
         "command": "reviewBuddy.stopGuide",
@@ -317,7 +335,12 @@
         },
         {
           "command": "reviewBuddy.refresh",
-          "when": "view == reviewBuddy.changes && reviewBuddy.active && !reviewBuddy.running",
+          "when": "view == reviewBuddy.changes && reviewBuddy.active && !reviewBuddy.running && !reviewBuddy.upToDate",
+          "group": "navigation@3"
+        },
+        {
+          "command": "reviewBuddy.regenerateCurrent",
+          "when": "view == reviewBuddy.changes && reviewBuddy.active && !reviewBuddy.running && reviewBuddy.upToDate",
           "group": "navigation@3"
         },
         {
@@ -326,9 +349,19 @@
           "group": "navigation@3"
         },
         {
+          "command": "reviewBuddy.refresh",
+          "when": "view == reviewBuddy.changes && reviewBuddy.active && !reviewBuddy.running && !reviewBuddy.upToDate",
+          "group": "1_explain@1"
+        },
+        {
           "command": "reviewBuddy.regenerate",
-          "when": "view == reviewBuddy.changes && reviewBuddy.active && !reviewBuddy.running",
-          "group": "1_explain"
+          "when": "view == reviewBuddy.changes && reviewBuddy.active && !reviewBuddy.running && !reviewBuddy.upToDate",
+          "group": "1_explain@2"
+        },
+        {
+          "command": "reviewBuddy.regenerateCurrent",
+          "when": "view == reviewBuddy.changes && reviewBuddy.active && !reviewBuddy.running && reviewBuddy.upToDate",
+          "group": "1_explain@1"
         },
         {
           "command": "reviewBuddy.editPrompt",
@@ -352,7 +385,12 @@
         },
         {
           "command": "reviewBuddy.refreshGuide",
-          "when": "view == reviewBuddy.guide && reviewBuddy.guideActive && !reviewBuddy.guideRunning",
+          "when": "view == reviewBuddy.guide && reviewBuddy.guideActive && !reviewBuddy.guideRunning && !reviewBuddy.guideUpToDate",
+          "group": "navigation@2"
+        },
+        {
+          "command": "reviewBuddy.recreateCurrentGuide",
+          "when": "view == reviewBuddy.guide && reviewBuddy.guideActive && !reviewBuddy.guideRunning && reviewBuddy.guideUpToDate",
           "group": "navigation@2"
         },
         {
@@ -366,9 +404,19 @@
           "group": "navigation@3"
         },
         {
+          "command": "reviewBuddy.refreshGuide",
+          "when": "view == reviewBuddy.guide && reviewBuddy.guideActive && !reviewBuddy.guideRunning && !reviewBuddy.guideUpToDate",
+          "group": "1_guide@1"
+        },
+        {
           "command": "reviewBuddy.recreateGuide",
-          "when": "view == reviewBuddy.guide && reviewBuddy.guideAvailable && !reviewBuddy.guideRunning",
-          "group": "1_guide"
+          "when": "view == reviewBuddy.guide && reviewBuddy.guideAvailable && !reviewBuddy.guideRunning && !reviewBuddy.guideUpToDate",
+          "group": "1_guide@2"
+        },
+        {
+          "command": "reviewBuddy.recreateCurrentGuide",
+          "when": "view == reviewBuddy.guide && reviewBuddy.guideActive && !reviewBuddy.guideRunning && reviewBuddy.guideUpToDate",
+          "group": "1_guide@1"
         },
         {
           "command": "reviewBuddy.editPrompt",
@@ -412,7 +460,7 @@
         },
         {
           "command": "reviewBuddy.refresh",
-          "when": "reviewBuddy.active && !reviewBuddy.running"
+          "when": "reviewBuddy.active && !reviewBuddy.running && !reviewBuddy.upToDate"
         },
         {
           "command": "reviewBuddy.stop",
@@ -421,6 +469,10 @@
         {
           "command": "reviewBuddy.regenerate",
           "when": "reviewBuddy.active && !reviewBuddy.running"
+        },
+        {
+          "command": "reviewBuddy.regenerateCurrent",
+          "when": "false"
         },
         {
           "command": "reviewBuddy.explainChange",
@@ -468,11 +520,15 @@
         },
         {
           "command": "reviewBuddy.refreshGuide",
-          "when": "reviewBuddy.guideActive && !reviewBuddy.guideRunning"
+          "when": "reviewBuddy.guideActive && !reviewBuddy.guideRunning && !reviewBuddy.guideUpToDate"
         },
         {
           "command": "reviewBuddy.recreateGuide",
           "when": "reviewBuddy.guideAvailable && !reviewBuddy.guideRunning"
+        },
+        {
+          "command": "reviewBuddy.recreateCurrentGuide",
+          "when": "false"
         },
         {
           "command": "reviewBuddy.stopGuide",
@@ -578,12 +634,25 @@
           },
           "default": [
             "**/{test,tests,__tests__,spec,specs,testdata,e2e}/**",
+            "**/{test,tests}.rs",
             "**/{test_*,conftest}.py",
             "**/*_{test,tests,spec}.*",
             "**/*.{test,spec}.*",
             "**/*{Test,Tests}.{java,kt,cs,swift}"
           ],
-          "description": "Glob patterns, relative to the repository root, of files treated as test code."
+          "description": "Glob patterns, relative to the repository root, of files that only contain test code."
+        },
+        "reviewBuddy.tests.inline": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {
+            "**/*.rs": "#\\[\\s*(?:cfg\\(\\s*(?:test|all\\(\\s*(?:[^()]*,\\s*)?test)\\b|(?:\\w+::)*(?:\\w*test|test_case|bench)\\b)",
+            "**/*.zig": "^\\s*test\\b[\\w\\s]*\\{",
+            "**/*.{cc,cpp,cxx,h,hh,hpp}": "^\\s*(?:TEST|TEST_F|TEST_P|TEST_CASE|TEST_SUITE|SCENARIO)\\s*\\("
+          },
+          "markdownDescription": "How to recognize test code inside other files: a regular expression for each glob pattern. A match starts a piece of test code, which goes on to the end of the block in braces or of the statement that follows. Comments and the contents of strings are never matched.\n\nYour entries are added to the defaults. Use the glob pattern of a default to replace it, with an empty value to turn it off."
         },
         "reviewBuddy.agent.kind": {
           "type": "string",

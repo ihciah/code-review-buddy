@@ -40,6 +40,18 @@ run: write a source snapshot and hunks.diff into a private directory
 - **The repository is left alone.** Snapshots are written with a private index. No worktree, branch, ref or `FETCH_HEAD` is created. Pull request commits are fetched as unreferenced objects.
 - **The agent neither draws the guide nor states where notes and callouts belong.** It quotes the code, and every quote is looked up in the reviewed version. A callout of a guide is left out if its quote is not found. A note stays, next to the note before it or at the first changed line.
 
+## How test code is hidden
+
+```
+tests = files that match reviewBuddy.tests.patterns
+      + blocks that start with a pattern of reviewBuddy.tests.inline
+      + hunks that the agent calls tests
+
+base on screen = base, with the changed lines of tests taken from head
+```
+
+VS Code cannot hide lines, but it folds what did not change. Therefore, the left side of the diff shows changed test code the way it is in the new version. The right side stays as it is, so notes and line numbers match. Whatever has no clear end is not hidden, because a reviewer must not miss code.
+
 ## Adding an agent
 
 Each file in `src/adapters/agents` translates between one CLI and the `Agent` interface: how to start or continue a session, and how to read its answer, steps and session id from the JSON lines it prints.

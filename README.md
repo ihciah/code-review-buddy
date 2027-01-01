@@ -31,7 +31,7 @@ _The commit in this demo makes payments retry. The note points out that every at
 
 Notes appear below the lines they are about. Each one tells what changed and, where it matters, why and what could go wrong. An overview explains the change as a whole.
 
-Every note is rated 🔴 high, 🟡 medium or 🔵 low risk. The colors run along the code, and high and medium also show up in the scroll bar, so you see where to look first.
+Every note is rated 🔴 high, 🟡 medium or 🔵 low risk. The colors run along the code, and high and medium also show up in the scroll bar, so you see where to look first. Next to the risk, a note tells what kind of code it is about: 🟩 core, 🟪 supporting, ⬜ plumbing, 🟦 contract or 🟥 test.
 
 ### 🗺️ A guide through the code
 
@@ -51,10 +51,10 @@ Select code and choose **Ask About This Code**, or click the **+** beside a line
 
 ### 🔎 Everything around it
 
-- **Any commit, any pull request.** Browse the commit graph, search by message, author or hash, or open a pull request by number.
+- **Any commit, any pull request.** Browse the commit graph, search by message, author or hash, or open a pull request by number. The number of a stack, or of a pull request in it, finds the whole [stack](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests-apis-and-webhooks).
 - **Native diffs.** Your theme, font and shortcuts. **Open File** takes you to the file on disk, with go to definition and editing.
-- **Tests out of the way.** One click hides test code.
-- **Only what is new.** After a push or a rebase, only the parts that really changed need a new explanation.
+- **Tests out of the way.** One click hides test code, also inside source files, such as `#[cfg(test)]` modules in Rust. What counts as a test is up to your settings.
+- **Only what is new.** After a push or a rebase, only the parts that really changed need a new explanation. Reload the pull requests to follow a push. The refresh buttons tell whether the explanations and the guide are up to date.
 - **Your language.** Explanations follow the display language of VS Code, or any other you set.
 
 ## Get started
@@ -109,6 +109,7 @@ The first time you open a change, the agent starts to explain it. This uses your
 | `reviewBuddy.guide.prompt`        | see settings        | Instructions for guides                                                   |
 | `reviewBuddy.question.prompt`     | see settings        | Instructions for answers                                                  |
 | `reviewBuddy.tests.patterns`      | common conventions  | Globs of test files                                                       |
+| `reviewBuddy.tests.inline`        | Rust, Zig, C++      | What test code inside other files starts with, by glob                    |
 | `reviewBuddy.agent.kind`          | `claude`            | `claude`, `codex`, `antigravity`, `zcode` or `pi`                         |
 | `reviewBuddy.agent.<kind>.path`   | found automatically | Executable of that agent. Empty looks in the `PATH` and in `~/.local/bin` |
 | `reviewBuddy.agent.<kind>.model`  | CLI default         | Model, for example `sonnet`. ZCode uses the one chosen in ZCode           |

@@ -154,6 +154,7 @@ export class GuideController {
     const { view } = this;
     setContext("guideActive", view !== undefined);
     setContext("guideAvailable", view?.guide !== undefined);
+    setContext("guideUpToDate", view?.guide !== undefined && view.subject.isGuideCurrent);
     const isWorking = view !== undefined && this.isWorking(view.subject);
     setContext("guideRunning", isWorking);
     this.views.tree.describe({

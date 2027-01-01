@@ -103,6 +103,22 @@ export class GitRepo {
     return Buffer.from(`Subproject commit ${await this.git("rev-parse", object)}`);
   }
 
+  /** Contents of files by object id, read by a single process. Leaves out what does not exist. */
+  async readBlobs(ids: string[]): Promise<Map<string, string>> {
+    const input = `${ids.join("\n")}\n`;
+    const out = await runBytes(this.gitPath, ["cat-file", "--batch"], { cwd: this.root, input });
+    const contents = new Map<string, string>();
+    for (let start = 0; start < out.length; ) {
+      const headerEnd = out.indexOf("\n", start);
+      const [id = "", , size] = out.toString("latin1", start, headerEnd).split(" ");
+      start = headerEnd + 1;
+      if (size === undefined) continue; // Git answered "<id> missing".
+      contents.set(id, out.toString("utf8", start, start + Number(size)));
+      start += Number(size) + 1;
+    }
+    return contents;
+  }
+
   /** Files whose working tree content differs from `revision`. */
   async modifiedSince(revision: string): Promise<Set<string>> {
     const args = ["--no-optional-locks", "diff", "--name-only", "--no-renames", "-z", revision];

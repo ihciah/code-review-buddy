@@ -4,9 +4,9 @@ import {
   type GuideFile,
   type PlacedCallout,
   type PlacedLink,
-  type Role,
   type Spot,
 } from "../../core/guide";
+import type { Role } from "../../core/roles";
 import type { CanvasData } from "./protocol";
 
 interface Connections {

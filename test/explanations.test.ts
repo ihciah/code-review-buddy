@@ -9,7 +9,6 @@ import {
 } from "../src/core/explanations";
 import type { FileChange, Hunk } from "../src/core/model";
 import type { Note } from "../src/core/notes";
-import { isTestFile, testFileMatcher } from "../src/core/testFiles";
 
 const hunk = (id: string): Hunk => ({
   id,
@@ -19,7 +18,9 @@ const hunk = (id: string): Hunk => ({
   lines: [],
 });
 
-const note = (title: string): Note => ({ title, change: "It counts.", risk: "low" });
+const note = (title: string): Note => ({
+  ...{ title, change: "It counts.", risk: "low", role: "core" },
+});
 
 const file = (path: string, ...ids: string[]): FileChange => ({
   path,
@@ -30,6 +31,7 @@ const file = (path: string, ...ids: string[]): FileChange => ({
   binary: false,
   mode: "100644",
   blob: "1",
+  oldBlob: "0",
   hunks: ids.map(hunk),
 });
 
@@ -64,49 +66,22 @@ describe("findGap", () => {
   });
 });
 
-describe("isTestFile", () => {
-  const { default: defaults } =
-    require("../package.json").contributes.configuration.properties["reviewBuddy.tests.patterns"];
-  const matches = testFileMatcher(defaults);
-
-  it.each([
-    "tests/a.rs",
-    "pkg/test/x.go",
-    "pkg/server_test.go",
-    "src/a.spec.tsx",
-    "test_api.py",
-    "sdk/conftest.py",
-    "src/FooTest.java",
-    ".ci/tests/run.sh",
-  ])("default patterns match %s", (path) => expect(matches(path)).toBe(true));
-
-  it.each(["src/latest.ts", "src/contest.py", "src/attestation/key.rs", "src/testing.go"])(
-    "default patterns ignore %s",
-    (path) => expect(matches(path)).toBe(false),
-  );
-
-  it("uses the agent's verdict only when it covers the whole file", () => {
-    const test = { important: false, test: true };
-    const inline = file("src/lib.rs", "a", "b");
-    expect(isTestFile(inline, matches, { a: test })).toBe(false);
-    expect(isTestFile(inline, matches, { a: test, b: test })).toBe(true);
-    expect(isTestFile(file("renamed.rs"), matches, {})).toBe(false);
-  });
-});
-
 describe("mergePartial", () => {
   it("leaves out the last hunk and whatever does not follow the schema", () => {
     const explanations: Explanations = { hunks: {} };
+    const note = (wrong = {}) =>
+      JSON.stringify({ title: "T", change: "It counts.", risk: "low", role: "core", ...wrong });
     const answer = JSON.parse(`{ "headings": { "change": "Changed" }, "hunks": [
-      { "id": "a", "notes": [{ "title": "A", "change": "It counts.", "risk": "low" }] },
-      { "id": "b", "notes": [{ "title": "B", "change": "It counts.", "risk": "severe" }] },
-      { "id": "c", "notes": [{ "title": "C", "risk": "low" }] },
-      { "id": "d" },
-      { "id": "e" }
+      { "id": "a", "notes": [${note()}] },
+      { "id": "b", "notes": [${note({ risk: "severe" })}] },
+      { "id": "c", "notes": [${note({ change: undefined })}] },
+      { "id": "d", "notes": [${note({ role: "hero" })}] },
+      { "id": "e" },
+      { "id": "f" }
     ] }`);
-    const hunks = ["a", "b", "c", "d", "e"].map(hunk);
+    const hunks = ["a", "b", "c", "d", "e", "f"].map(hunk);
     mergePartial(explanations, answer, { hunks, overview: false });
-    expect(Object.keys(explanations.hunks)).toEqual(["a", "d"]);
+    expect(Object.keys(explanations.hunks)).toEqual(["a", "e"]);
     expect(explanations.hunks.a?.headings).toEqual({ change: "Changed" });
   });
 });

@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
-import { type Headings, PARTS, type Part, type PlacedNote, type Risk } from "../core/notes";
+import { type Headings, PARTS, type Part, type PlacedNote, type Risk, WORDS } from "../core/notes";
+import type { Role } from "../core/roles";
 import { commandUri } from "./commandUri";
 import { type ThreadItem, Threads } from "./threads";
 
@@ -14,19 +15,22 @@ export interface NoteItem {
 /** Takes the key of a note and one of its parts. */
 const TOGGLE_PART = "reviewBuddy.togglePart";
 
-const HEADINGS: Record<Part, string> = {
-  change: "Change",
-  motivation: "Motivation",
-  concern: "Risk",
-};
-
 /** Markdown such as a list, which cannot continue the line of the heading. */
 const BLOCK = /^\s*([-*+] |\d+[.)] |[>#|]|```|~~~)/;
 
-const STYLES: Record<Risk, { label: string; color: string; inRuler: boolean }> = {
-  high: { label: "High risk", color: "editorError.foreground", inRuler: true },
-  medium: { label: "Medium risk", color: "editorWarning.foreground", inRuler: true },
-  low: { label: "Low risk", color: "editorInfo.foreground", inRuler: false },
+const STYLES: Record<Risk, { color: string; inRuler: boolean }> = {
+  high: { color: "editorError.foreground", inRuler: true },
+  medium: { color: "editorWarning.foreground", inRuler: true },
+  low: { color: "editorInfo.foreground", inRuler: false },
+};
+
+/** Labels are plain text, so this is how they get a color. The same ones as in the guide. */
+const ROLE_MARKS: Record<Role, string> = {
+  core: "🟩",
+  supporting: "🟪",
+  plumbing: "⬜",
+  contract: "🟦",
+  test: "🟥",
 };
 
 /** Shows notes below the code they explain. Icons and lines beside the code tell the risk. */
@@ -64,7 +68,7 @@ export class NotesView implements vscode.Disposable {
   private toThread(item: NoteItem): ThreadItem {
     const { key, uri, note } = item;
     return {
-      ...{ key, uri, range: note, expanded: true, label: STYLES[note.risk].label },
+      ...{ key, uri, range: note, expanded: true, label: labelOf(item) },
       comments: [
         {
           icon: vscode.Uri.joinPath(this.extension, "media", `risk-${note.risk}.svg`),
@@ -77,7 +81,7 @@ export class NotesView implements vscode.Disposable {
   private render({ key, note, headings }: NoteItem): vscode.MarkdownString {
     const parts = PARTS.filter((part) => note[part]).map((part) => {
       const isFolded = this.folded.has(`${key} ${part}`);
-      const heading = `${isFolded ? "▸" : "▾"} **${headings?.[part] || HEADINGS[part]}**`;
+      const heading = `${isFolded ? "▸" : "▾"} **${wordFor(part, headings)}**`;
       const link = `[${heading}](${commandUri(TOGGLE_PART, key, part)})`;
       const text = note[part] ?? "";
       return isFolded ? link : `${link}${BLOCK.test(text) ? "\n\n" : " "}${text}`;
@@ -100,6 +104,16 @@ export class NotesView implements vscode.Disposable {
       }
     }
   }
+}
+
+/** Everything that helps to decide whether to read the note, in one line. */
+function labelOf({ note: { risk, role }, headings }: NoteItem): string {
+  const kind = role ? [`${ROLE_MARKS[role]} ${wordFor(role, headings)}`] : [];
+  return [wordFor(risk, headings), ...kind].join(" · ");
+}
+
+function wordFor(name: keyof typeof WORDS, headings: Headings | undefined): string {
+  return headings?.[name] || WORDS[name];
 }
 
 function createMark({ color, inRuler }: (typeof STYLES)[Risk]): vscode.TextEditorDecorationType {

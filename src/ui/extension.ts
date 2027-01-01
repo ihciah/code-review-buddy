@@ -1,5 +1,8 @@
+import "./l10n"; // First, see `setTranslations`.
+
 import { rm } from "node:fs/promises";
 import * as vscode from "vscode";
+import { t } from "../core/l10n";
 import type { FileChange, ReviewTarget } from "../core/model";
 import type { Part } from "../core/notes";
 import { snapshotsDirectory } from "../review/store";
@@ -28,13 +31,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   const repositories = await Repositories.create(subscriptions);
   subscriptions.push(new RevisionFiles(repositories).register());
-  const openFile = { title: "Open Diff", command: "reviewBuddy.openFile" };
-  const showOverview = { title: "Show Overview", command: "reviewBuddy.showOverview" };
+  const openFile = { title: t("Open Diff"), command: "reviewBuddy.openFile" };
+  const showOverview = { title: t("Show Overview"), command: "reviewBuddy.showOverview" };
   const changes = new ChangesView(subscriptions, openFile, showOverview);
   const documents = new GeneratedDocuments();
   const notes = new NotesView(context.extensionUri);
   const discussions = new DiscussionsView();
-  const callouts = new Threads("reviewBuddy.guide", "Code Review Buddy Guide");
+  const callouts = new Threads("reviewBuddy.guide", t("Code Review Buddy Guide"));
   const canvas = new GuideCanvas(context.extensionUri, (path, line) => guide.openCode(path, line));
   const guide: GuideController = new GuideController(storageUri.fsPath, {
     tree: new AgentTree("reviewBuddy.guide", subscriptions),
@@ -48,7 +51,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   const requireRepository = () => {
     if (repositories.current) return repositories.current;
-    throw new Error("Open a folder with a Git repository first.");
+    throw new Error(t("Open a folder with a Git repository first."));
   };
   const open = async (target: ReviewTarget) => {
     const repo = requireRepository();
@@ -124,9 +127,9 @@ export async function deactivate(): Promise<void> {
 
 async function askPullRequestNumber(): Promise<number | undefined> {
   const input = await vscode.window.showInputBox({
-    title: "Open Pull Request",
-    prompt: "Pull request number",
-    validateInput: (text) => (/^#?\d+$/.test(text.trim()) ? undefined : "Enter a number"),
+    title: t("Open Pull Request"),
+    prompt: t("Pull request number"),
+    validateInput: (text) => (/^#?\d+$/.test(text.trim()) ? undefined : t("Enter a number")),
   });
   return input ? Number(input.trim().replace("#", "")) : undefined;
 }

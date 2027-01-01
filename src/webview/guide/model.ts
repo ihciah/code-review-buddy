@@ -7,6 +7,7 @@ import {
   type Role,
   type Spot,
 } from "../../core/guide";
+import { t } from "../../core/l10n";
 import type { CanvasData } from "./protocol";
 
 interface Connections {
@@ -116,7 +117,7 @@ function newFolder(id: string, label: string): Folder {
 }
 
 function externalFolder(nodes: ExternalNode[]): Folder {
-  const folder = newFolder(externalNode(""), "External");
+  const folder = newFolder(externalNode(""), t("External"));
   return { ...folder, external: true, nodes: nodes.map(({ id }) => id) };
 }
 

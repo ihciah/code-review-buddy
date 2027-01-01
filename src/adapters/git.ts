@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { parseDiff } from "../core/diff";
+import { t } from "../core/l10n";
 import type { Commit, FileChange, Revisions } from "../core/model";
 import { describeFailure, run, runBytes } from "./process";
 
@@ -75,7 +76,7 @@ export class GitRepo {
     const [header = ""] = (await this.git("cat-file", "commit", sha)).split("\n\n");
     if (/^parent /m.test(header)) {
       throw new Error(
-        "This commit's parent is missing from the shallow clone. Fetch more history.",
+        t("This commit's parent is missing from the shallow clone. Fetch more history."),
       );
     }
     return { base: await this.emptyTree(), head: sha };

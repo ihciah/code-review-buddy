@@ -3,6 +3,7 @@ import type { GitRepo } from "../adapters/git";
 import type { Discussion } from "../core/discussions";
 import { digest, type Scope } from "../core/explanations";
 import type { Guide } from "../core/guide";
+import { t } from "../core/l10n";
 import type { Change } from "../core/model";
 import { AgentSession, type Conversation, type Question } from "./agentSession";
 import { Discussions } from "./discussions";
@@ -137,7 +138,7 @@ export abstract class Subject<R extends SubjectRecord = SubjectRecord> {
     const { files, head } = this.change;
     const hunks = renderHunks(files, { hunks: files.flatMap((file) => file.hunks) });
     const answer = await this.session.ask({ revision: head, hunks, prompt, ...options });
-    if (answer && !answer[field]) throw new Error(`The agent did not return the ${field}.`);
+    if (answer && !answer[field]) throw new Error(t("The agent did not return the {0}.", field));
     return answer?.[field];
   }
 }

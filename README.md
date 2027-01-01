@@ -55,7 +55,7 @@ Select code and choose **Ask About This Code**, or click the **+** beside a line
 - **Native diffs.** Your theme, font and shortcuts. **Open File** takes you to the file on disk, with go to definition and editing.
 - **Tests out of the way.** One click hides test code.
 - **Only what is new.** After a push or a rebase, only the parts that really changed need a new explanation.
-- **Your language.** Explanations follow the display language of VS Code, or any other you set.
+- **Your language.** Explanations follow the display language of VS Code, or any other you set. The interface is available in English and Simplified Chinese.
 
 ## Get started
 

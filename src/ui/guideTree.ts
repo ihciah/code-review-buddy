@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 import * as vscode from "vscode";
-import type { PlacedCallout, PlacedGuide, Role } from "../core/guide";
+import { type PlacedCallout, type PlacedGuide, ROLE_NAMES, type Role } from "../core/guide";
+import { t } from "../core/l10n";
 import type { TreeNode } from "./agentTree";
 
 /** Takes a path and a 0-based line. */
@@ -19,7 +20,7 @@ export function buildGuideTree(guide: PlacedGuide): TreeNode[] {
   const callouts = new Map(guide.callouts.map((callout) => [callout.id, callout]));
   return [
     {
-      ...{ label: "Summary", expanded: true },
+      ...{ label: t("Summary"), expanded: true },
       children: guide.summary.map(({ text, refs }) => ({
         ...{ label: plain(text), icon: new vscode.ThemeIcon("lightbulb") },
         tooltip: new vscode.MarkdownString(text),
@@ -27,7 +28,7 @@ export function buildGuideTree(guide: PlacedGuide): TreeNode[] {
       })),
     },
     {
-      ...{ label: "Tour", expanded: true },
+      ...{ label: t("Tour"), expanded: true },
       children: guide.tour.flatMap((id, i) =>
         calloutNode(callouts.get(id)).map((node) => ({
           ...node,
@@ -35,9 +36,9 @@ export function buildGuideTree(guide: PlacedGuide): TreeNode[] {
         })),
       ),
     },
-    { label: "Files", children: folderNodes(guide) },
+    { label: t("Files"), children: folderNodes(guide) },
     {
-      label: "External Systems",
+      label: t("External Systems"),
       children: guide.externals.map(({ name, role }) => ({
         ...{ label: plain(name), description: plain(role), icon: new vscode.ThemeIcon("globe") },
       })),
@@ -69,7 +70,7 @@ function calloutNode(callout: PlacedCallout | undefined): TreeNode[] {
     {
       label: plain(callout.title),
       description: `${posix.basename(callout.path)}:${callout.line + 1}`,
-      tooltip: new vscode.MarkdownString(`${callout.role}\n${callout.body}`),
+      tooltip: new vscode.MarkdownString(`${ROLE_NAMES[callout.role]}\n${callout.body}`),
       icon: new vscode.ThemeIcon(icon, new vscode.ThemeColor(color)),
       command: openCode(callout.path, callout.line),
     },
@@ -77,7 +78,7 @@ function calloutNode(callout: PlacedCallout | undefined): TreeNode[] {
 }
 
 function openCode(...place: [path: string, line: number]): vscode.Command {
-  return { title: "Open", command: OPEN_CODE, arguments: place };
+  return { title: t("Open"), command: OPEN_CODE, arguments: place };
 }
 
 /** Tree labels cannot render Markdown. */

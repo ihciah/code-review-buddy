@@ -40,6 +40,13 @@ run: write a source snapshot and hunks.diff into a private directory
 - **The repository is left alone.** Snapshots are written with a private index. No worktree, branch, ref or `FETCH_HEAD` is created. Pull request commits are fetched as unreferenced objects.
 - **The agent neither draws the guide nor states where notes and callouts belong.** It quotes the code, and every quote is looked up in the reviewed version. A callout of a guide is left out if its quote is not found. A note stays, next to the note before it or at the first changed line.
 
+## Translating the interface
+
+- Texts in the code go through `t` from `src/core/l10n.ts`, in the extension as well as in webviews. The translations are in `l10n/bundle.l10n.<language>.json`, by English text.
+- Texts in `package.json` are keys such as `%command.refresh%`. The texts are in `package.nls.json` and `package.nls.<language>.json`.
+- To add a language, add both files for it. `test/l10n.test.ts` reports missing and unused texts.
+- The default prompts stay in English. They are written for the agent, which answers in the language of `reviewBuddy.explain.language`.
+
 ## Adding an agent
 
 Each file in `src/adapters/agents` translates between one CLI and the `Agent` interface: how to start or continue a session, and how to read its answer, steps and session id from the JSON lines it prints.

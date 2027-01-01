@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { t } from "../core/l10n";
 import { type Headings, PARTS, type Part, type PlacedNote, type Risk } from "../core/notes";
 import { commandUri } from "./commandUri";
 import { type ThreadItem, Threads } from "./threads";
@@ -15,18 +16,18 @@ export interface NoteItem {
 const TOGGLE_PART = "reviewBuddy.togglePart";
 
 const HEADINGS: Record<Part, string> = {
-  change: "Change",
-  motivation: "Motivation",
-  concern: "Risk",
+  change: t("Change"),
+  motivation: t("Motivation"),
+  concern: t("Risk"),
 };
 
 /** Markdown such as a list, which cannot continue the line of the heading. */
 const BLOCK = /^\s*([-*+] |\d+[.)] |[>#|]|```|~~~)/;
 
 const STYLES: Record<Risk, { label: string; color: string; inRuler: boolean }> = {
-  high: { label: "High risk", color: "editorError.foreground", inRuler: true },
-  medium: { label: "Medium risk", color: "editorWarning.foreground", inRuler: true },
-  low: { label: "Low risk", color: "editorInfo.foreground", inRuler: false },
+  high: { label: t("High risk"), color: "editorError.foreground", inRuler: true },
+  medium: { label: t("Medium risk"), color: "editorWarning.foreground", inRuler: true },
+  low: { label: t("Low risk"), color: "editorInfo.foreground", inRuler: false },
 };
 
 /** Shows notes below the code they explain. Icons and lines beside the code tell the risk. */

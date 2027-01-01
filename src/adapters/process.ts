@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { t } from "../core/l10n";
 
 const execFileAsync = promisify(execFile);
 
@@ -33,6 +34,6 @@ export async function runBytes(
 type Failure = NodeJS.ErrnoException & { stderr?: Buffer };
 
 export function describeFailure(command: string, error: Failure): Error {
-  if (error.code === "ENOENT") return new Error(`Cannot run "${command}". Is it installed?`);
+  if (error.code === "ENOENT") return new Error(t('Cannot run "{0}". Is it installed?', command));
   return new Error(error.stderr?.toString().trim() || error.message, { cause: error });
 }

@@ -1,9 +1,14 @@
 import type { AgentOption } from "../../adapters/agents/agent";
 import type { Detection } from "../../adapters/agents/registry";
+import { t } from "../../core/l10n";
 import { create } from "../dom";
 import type { AgentForm, ToExtension } from "./protocol";
 
-const LABELS: Record<AgentOption, string> = { path: "Path", model: "Model", effort: "Effort" };
+const LABELS: Record<AgentOption, string> = {
+  path: t("Path"),
+  model: t("Model"),
+  effort: t("Effort"),
+};
 
 /** One agent: whether it is used, whether it is installed, and its options. */
 export class AgentCard {
@@ -24,7 +29,7 @@ export class AgentCard {
     const title = create("label", "title", this.radio, create("span", "name", name), this.status);
     const fields = create("div", "fields", ...options.flatMap((option) => this.field(option)));
     if (!options.includes("model")) {
-      fields.append(create("p", "hint", `The model is the one chosen in ${name}.`));
+      fields.append(create("p", "hint", t("The model is the one chosen in {0}.", name)));
     }
     this.element = create("section", "agent", title, fields);
     this.update(form);
@@ -46,19 +51,19 @@ export class AgentCard {
     if (path) path.placeholder = detection?.path ?? "";
     this.others.replaceChildren(
       ...(detection?.others ?? []).map((other) =>
-        this.button(`Use ${other}`, () => this.set(other)),
+        this.button(t("Use {0}", other), () => this.set(other)),
       ),
     );
   }
 
   private describe(detection: Detection | undefined): (Node | string)[] {
-    if (!detection) return ["Detecting…"];
+    if (!detection) return [t("Detecting…")];
     const { path, version, problem } = detection;
     if (problem) return [problem];
     if (path) return [version ? `${version} · ${path}` : path];
-    const link = create("a", "", "Get it");
+    const link = create("a", "", t("Get it"));
     link.href = this.form.website;
-    return ["Not found. ", link];
+    return [`${t("Not found.")} `, link];
   }
 
   private field(option: AgentOption): HTMLElement[] {
@@ -66,14 +71,14 @@ export class AgentCard {
     const input = create("input");
     input.type = "text";
     input.spellcheck = false;
-    input.placeholder = option === "path" ? "" : "CLI default";
+    input.placeholder = option === "path" ? "" : t("CLI default");
     input.addEventListener("change", () =>
       this.post({ type: "set", kind, option, value: input.value.trim() }),
     );
     this.inputs.set(option, input);
     const label = create("label", "field", create("span", "", LABELS[option]), input);
     if (option !== "path") return [label];
-    const browse = this.button("Browse…", () => this.post({ type: "browse", kind }));
+    const browse = this.button(t("Browse…"), () => this.post({ type: "browse", kind }));
     return [create("div", "path", label, browse), this.others];
   }
 

@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { GitHub, type PullRequestSummary } from "../adapters/github";
+import { t } from "../core/l10n";
 import type { Repositories } from "./repositories";
 
 /** The default of `gh pr list`. */
@@ -42,8 +43,8 @@ export class PullRequestsView implements vscode.TreeDataProvider<Node> {
 
   async search(): Promise<void> {
     const query = await vscode.window.showInputBox({
-      title: "Search Pull Requests",
-      prompt: "GitHub search syntax, for example: is:merged author:@me. Empty lists open ones.",
+      title: t("Search Pull Requests"),
+      prompt: t("GitHub search syntax, for example: is:merged author:@me. Empty lists open ones."),
       value: this.query,
     });
     if (query === undefined) return;
@@ -62,7 +63,7 @@ export class PullRequestsView implements vscode.TreeDataProvider<Node> {
     this.tree.description = this.query;
     try {
       const found = await new GitHub(repo).list(this.query, this.limit);
-      setMessage(found.length === 0 ? "No pull requests found." : undefined);
+      setMessage(found.length === 0 ? t("No pull requests found.") : undefined);
       return found.length < this.limit ? found : [...found, LOAD_MORE];
     } catch (error) {
       setMessage((error as Error).message);
@@ -72,8 +73,8 @@ export class PullRequestsView implements vscode.TreeDataProvider<Node> {
 
   getTreeItem(pr: Node): vscode.TreeItem {
     if (pr === LOAD_MORE) {
-      const item = new vscode.TreeItem("Load more");
-      item.command = { title: "Load More", command: this.loadMoreCommand };
+      const item = new vscode.TreeItem(t("Load more"));
+      item.command = { title: t("Load more"), command: this.loadMoreCommand };
       return item;
     }
     const item = new vscode.TreeItem(`#${pr.number} ${pr.title}`);
@@ -82,7 +83,7 @@ export class PullRequestsView implements vscode.TreeDataProvider<Node> {
     item.iconPath = new vscode.ThemeIcon(
       pr.isDraft ? "git-pull-request-draft" : "git-pull-request",
     );
-    item.command = { title: "Review", command: this.openCommand, arguments: [pr.number] };
+    item.command = { title: t("Review"), command: this.openCommand, arguments: [pr.number] };
     return item;
   }
 }

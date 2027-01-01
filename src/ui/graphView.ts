@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { GraphLayout } from "../core/graphLayout";
+import { t } from "../core/l10n";
 import type { Commit } from "../core/model";
 import { matchesQuery } from "../core/search";
 import type { CommitRow, ToExtension, ToWebview } from "../webview/graph/protocol";
@@ -9,7 +10,7 @@ import { loadPage } from "./webviewPage";
 
 const BRANCHES_KEY = "graph.branches";
 
-const BODY = `<input type="search" placeholder="Search message, author or hash" aria-label="Search commits">
+const BODY = `<input type="search" placeholder="${t("Search message, author or hash")}" aria-label="${t("Search commits")}">
   <div id="viewport"><div id="list"></div></div>`;
 
 export class GraphView implements vscode.WebviewViewProvider {
@@ -53,13 +54,13 @@ export class GraphView implements vscode.WebviewViewProvider {
     const chosen = new Set(this.branches(repo.root));
     const items = (await repo.refs()).map((ref) => ({
       label: ref.replace(/^refs\/(heads|remotes|tags)\//, ""),
-      description: { heads: "", remotes: "remote", tags: "tag" }[ref.split("/")[1] ?? ""],
+      description: { heads: "", remotes: t("remote"), tags: t("tag") }[ref.split("/")[1] ?? ""],
       picked: chosen.has(ref),
       ref,
     }));
     const picked = await vscode.window.showQuickPick(items, {
       canPickMany: true,
-      placeHolder: "Branches to show. Select none to show all.",
+      placeHolder: t("Branches to show. Select none to show all."),
     });
     if (!picked) return;
     const stored = this.context.workspaceState.get<Record<string, string[]>>(BRANCHES_KEY, {});
@@ -123,7 +124,7 @@ function toRow({ sha, parents, author, date, refs, message }: Commit, layout?: G
 
 function describeBranches(refs: string[]): string {
   const [first] = refs;
-  if (!first) return "All branches";
+  if (!first) return t("All branches");
   const name = first.replace(/^refs\/(heads|remotes|tags)\//, "");
-  return refs.length === 1 ? name : `${name} and ${refs.length - 1} more`;
+  return refs.length === 1 ? name : t("{0} and {1} more", name, refs.length - 1);
 }

@@ -41,30 +41,30 @@ _图中的演示提交给支付加上了重试。讲解指出：每次重试都�
 
 ![导览中的一步，放大到代码](docs/images/guide-code.png)
 
-没有变更时也能用：选择 **Ask How Something Works**，输入“登录是怎么工作的”之类的问题。
+没有变更时也能用：选择 **询问代码的工作原理**，输入“登录是怎么工作的”之类的问题。
 
 ### 🙋 随时提问
 
-选中代码后选择 **Ask About This Code**，或点击 diff 行号旁的 **+**。回答显示在代码下方，可以继续追问。
+选中代码后选择 **询问这段代码**，或点击 diff 行号旁的 **+**。回答显示在代码下方，可以继续追问。
 
 <img src="docs/images/question.png" width="720" alt="针对一行代码的提问和回答">
 
 ### 🔎 其他
 
 - **任意 commit 和 pull request**：浏览提交图，按提交信息、作者或哈希搜索，或者按编号打开 pull request。
-- **原生 diff**：沿用你的主题、字体和快捷键。点 **Open File** 进入磁盘上的文件，可以跳转定义和编辑。
+- **原生 diff**：沿用你的主题、字体和快捷键。点 **打开文件** 进入磁盘上的文件，可以跳转定义和编辑。
 - **隐藏测试**：一键隐藏测试代码。
 - **只讲解新内容**：推送新提交或 rebase 之后，只有真正变化的部分需要重新讲解。
-- **使用你的语言**：讲解默认跟随 VS Code 的显示语言，也可以单独设置。
+- **使用你的语言**：界面支持简体中文和英文，跟随 VS Code 的显示语言。讲解默认也跟随它，可以单独设置成其他语言。
 
 ## 开始使用
 
 1. 安装以下任意一个 agent 并登录：[Claude Code](https://code.claude.com/docs)、[Codex](https://developers.openai.com/codex/cli)、[Antigravity](https://antigravity.google/docs/cli/)、[ZCode](https://github.com/zai-org/ZCode) 或 [Pi](https://pi.dev)。如果要看 pull request，还需要安装 [GitHub CLI](https://cli.github.com) 并运行 `gh auth login`。
 2. 安装 [**Code Review Buddy**](https://marketplace.visualstudio.com/items?itemName=ihciah.code-review-buddy)，打开一个包含 Git 仓库的文件夹。
-3. 如果用的不是 Claude Code，运行 **Code Review Buddy: Configure Agent** 选择你的 agent。页面会列出检测到的 agent；没检测到或检测到的不是你想用的，可以自己填写路径。
+3. 如果用的不是 Claude Code，运行 **Code Review Buddy: 配置 Agent** 选择你的 agent。页面会列出检测到的 agent；没检测到或检测到的不是你想用的，可以自己填写路径。
 4. 点击活动栏里的笑脸气泡图标，选择一个 commit 或 pull request。
 
-第一次打开某个变更时，agent 会自动开始讲解，消耗的是你自己的套餐或 API 额度。想节省用量，可以在同一页面换成更小的模型，或者把 `reviewBuddy.explain.scope` 设为 `overview`，需要时再右键某处改动选择 **Explain This Change**。
+第一次打开某个变更时，agent 会自动开始讲解，消耗的是你自己的套餐或 API 额度。想节省用量，可以在同一页面换成更小的模型，或者把 `reviewBuddy.explain.scope` 设为 `overview`，需要时再右键某处改动选择 **讲解这处改动**。
 
 ## 安全吗
 
@@ -82,11 +82,11 @@ _图中的演示提交给支付加上了重试。讲解指出：每次重试都�
 
 ## 导览操作
 
-| 层级         | 内容                                                     |
-| ------------ | -------------------------------------------------------- |
-| **System**   | 文件夹是方框，文件是卡片，箭头表示调用、请求和数据流向   |
-| **Snippets** | 只显示关键行，其余折叠                                   |
-| **Code**     | 完整文件，标注在对应行旁边，删除的行显示在替换它的行上方 |
+| 层级     | 内容                                                     |
+| -------- | -------------------------------------------------------- |
+| **系统** | 文件夹是方框，文件是卡片，箭头表示调用、请求和数据流向   |
+| **片段** | 只显示关键行，其余折叠                                   |
+| **代码** | 完整文件，标注在对应行旁边，删除的行显示在替换它的行上方 |
 
 | 操作                          | 效果                                  |
 | ----------------------------- | ------------------------------------- |
@@ -114,7 +114,7 @@ _图中的演示提交给支付加上了重试。讲解指出：每次重试都�
 | `reviewBuddy.agent.<kind>.model`  | CLI 默认值   | 模型，例如 `sonnet`。ZCode 使用 ZCode 里选定的模型                |
 | `reviewBuddy.agent.<kind>.effort` | CLI 默认值   | effort 级别，例如 `medium`。ZCode 不支持                          |
 
-**Code Review Buddy: Configure Agent** 在一个页面里集中显示各 agent 的设置。
+**Code Review Buddy: 配置 Agent** 在一个页面里集中显示各 agent 的设置。
 
 ## 参与贡献
 

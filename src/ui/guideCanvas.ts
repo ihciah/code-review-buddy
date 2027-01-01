@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { t } from "../core/l10n";
 import type { CanvasData, FromCanvas, ToCanvas } from "../webview/guide/protocol";
 import { reportErrors } from "./errors";
 import { loadPage } from "./webviewPage";
@@ -69,5 +70,5 @@ export class GuideCanvas {
 }
 
 function titleOf(data: CanvasData | undefined): string {
-  return data ? `Guide: ${data.title}` : "Guide";
+  return data ? t("Guide: {0}", data.title) : t("Guide");
 }

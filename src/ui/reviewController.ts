@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import type { GitRepo } from "../adapters/git";
 import { GitHub } from "../adapters/github";
 import { isEmpty } from "../core/explanations";
+import { t } from "../core/l10n";
 import type { Change, FileChange, ReviewTarget } from "../core/model";
 import { placeNotes } from "../core/notes";
 import { isTestFile, testFileMatcher } from "../core/testFiles";
@@ -17,7 +18,7 @@ import { testPatterns } from "./settings";
 import { subjectContext } from "./subjectContext";
 
 const HIDE_TESTS_KEY = "tests.hidden";
-const OVERVIEW = "Overview";
+const OVERVIEW = t("Overview");
 
 interface ReviewViews {
   changes: ChangesView;
@@ -110,7 +111,7 @@ export class ReviewController {
 
   async guideThroughChange(): Promise<void> {
     const { active } = this;
-    if (!active) throw new Error("Open a commit or a pull request first.");
+    if (!active) throw new Error(t("Open a commit or a pull request first."));
     await this.views.guide.guideThrough(active.review);
   }
 
@@ -135,7 +136,7 @@ export class ReviewController {
     const { active } = this;
     if (!editor || !active) return;
     const hunk = active.editors.hunkAt(editor.document.uri, editor.selection.active.line);
-    if (!hunk) throw new Error("Place the cursor on a change to explain it.");
+    if (!hunk) throw new Error(t("Place the cursor on a change to explain it."));
     await withProgress(() => active.review.explainHunk(hunk));
   }
 
@@ -230,12 +231,12 @@ function describeStatus(review: Review): string | undefined {
   if (isWorking(review)) return undefined;
   const { gap } = review;
   if (isEmpty(gap)) return undefined;
-  if (gap.hunks.length === 0) return "The overview is out of date. Refresh to update it.";
-  return `${gap.hunks.length} changes are not explained yet. Refresh to explain them.`;
+  if (gap.hunks.length === 0) return t("The overview is out of date. Refresh to update it.");
+  return t("{0} changes are not explained yet. Refresh to explain them.", gap.hunks.length);
 }
 
 function renderOverview({ change, explanations }: Review): string {
-  return `# ${change.title}\n\n${explanations.overview ?? "_No overview yet._"}\n`;
+  return `# ${change.title}\n\n${explanations.overview ?? `_${t("No overview yet.")}_`}\n`;
 }
 
 function setContext(key: string, value: boolean): void {

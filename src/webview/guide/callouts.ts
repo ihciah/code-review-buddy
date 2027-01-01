@@ -1,4 +1,5 @@
-import type { PlacedCallout } from "../../core/guide";
+import { type PlacedCallout, ROLE_NAMES } from "../../core/guide";
+import { t } from "../../core/l10n";
 import { create, createSvg, prose } from "../dom";
 import type { Level, LevelStyle } from "./levels";
 import type { FileNode } from "./model";
@@ -85,10 +86,10 @@ export class CalloutStack {
 function createCallout(callout: PlacedCallout, changed: boolean, level: Level) {
   const { id, role, gotcha, title, body } = callout;
   const badges = [
-    ...(gotcha ? [create("span", "badge gotcha", "gotcha")] : []),
-    ...(changed ? [create("span", "badge changed", "changed")] : []),
+    ...(gotcha ? [create("span", "badge gotcha", t("gotcha"))] : []),
+    ...(changed ? [create("span", "badge changed", t("changed"))] : []),
   ];
-  const kind = create("div", "kind", role, ...badges);
+  const kind = create("div", "kind", ROLE_NAMES[role], ...badges);
   const warning = gotcha ? [create("span", "badge gotcha", "!")] : [];
   const text = create("div", "text", ...prose(body));
   const isCollapsible = level === "code";

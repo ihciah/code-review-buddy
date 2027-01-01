@@ -1,3 +1,6 @@
+import "../l10n"; // First, see `setTranslations`.
+
+import { t } from "../../core/l10n";
 import { create } from "../dom";
 import { Canvas } from "./canvas";
 import type { FromCanvas, ToCanvas } from "./protocol";
@@ -19,7 +22,7 @@ async function receive(message: ToCanvas): Promise<void> {
   canvas?.close();
   canvas = undefined;
   if (!message.data) {
-    showMessage("There is no guide yet.");
+    showMessage(t("There is no guide yet."));
     return;
   }
   canvas = new Canvas(message.data, (path, line) =>

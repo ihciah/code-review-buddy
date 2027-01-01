@@ -1,5 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
+import { t } from "../../core/l10n";
 import { describeFailure } from "../process";
 import { AgentNotFoundError } from "./agent";
 
@@ -48,7 +49,7 @@ export async function runCli<Message>(
 /** The error of a CLI that ended without an answer. */
 export function toError(stderr: string): Error {
   const [, message] = /^error: (.*)/ims.exec(stderr) ?? [];
-  return new Error((message ?? stderr).trim() || "The agent ended without an answer.");
+  return new Error((message ?? stderr).trim() || t("The agent ended without an answer."));
 }
 
 /** Unlike `readline`, this does not split at the Unicode separators that JSON may contain. */

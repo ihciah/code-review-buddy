@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { AGENT_KINDS, AGENTS, type AgentKind, detectAgent } from "../adapters/agents/registry";
+import { t } from "../core/l10n";
 import type { ToExtension, ToWebview } from "../webview/agents/protocol";
 import { reportErrors } from "./errors";
 import { agentKind, agentOptions, chooseAgent, setAgentOption } from "./settings";
@@ -36,7 +37,7 @@ export class AgentPage {
 
   private create(): void {
     this.panel = vscode.window.createWebviewPanel(
-      ...(["reviewBuddy.agents", "Code Review Buddy: Agent", vscode.ViewColumn.Active] as const),
+      ...(["reviewBuddy.agents", t("Code Review Buddy: Agent"), vscode.ViewColumn.Active] as const),
       { retainContextWhenHidden: true },
     );
     this.panel.webview.onDidReceiveMessage((message: ToExtension) =>
@@ -64,8 +65,8 @@ export class AgentPage {
   }
 
   private async browse(kind: AgentKind): Promise<void> {
-    const title = `Executable of ${AGENTS[kind].name}`;
-    const [file] = (await vscode.window.showOpenDialog({ title, openLabel: "Use" })) ?? [];
+    const title = t("Executable of {0}", AGENTS[kind].name);
+    const [file] = (await vscode.window.showOpenDialog({ title, openLabel: t("Use") })) ?? [];
     if (file) await setAgentOption(kind, "path", file.fsPath);
   }
 

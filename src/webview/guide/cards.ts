@@ -1,4 +1,5 @@
 import type { PlacedCallout, PlacedLink } from "../../core/guide";
+import { t } from "../../core/l10n";
 import { create, prose } from "../dom";
 import { highlightFile, highlightLines } from "./highlight";
 import type { Level, LevelStyle } from "./levels";
@@ -15,7 +16,7 @@ import { buildRows, lineOf, type Row, type RowOptions, rowOf } from "./rows";
 /** A file at System level. The strip on its right maps the file from top to bottom. */
 export function createTile(file: FileNode): HTMLElement {
   const { path, name, role, callouts, changes } = file;
-  const count = `${callouts.length} callout${callouts.length === 1 ? "" : "s"}`;
+  const count = t(callouts.length === 1 ? "{0} callout" : "{0} callouts", callouts.length);
   const tile = create(
     ...(["div", "card tile"] as const),
     create("div", "name", name),
@@ -101,7 +102,7 @@ export class CodeCard {
         ...(["div", "path"] as const),
         create("span", "directory", path.slice(0, path.length - name.length)),
         create("b", "", name),
-        create("span", "meta", ...describeChanges(file), ` ${lines.length} lines`),
+        create("span", "meta", ...describeChanges(file), ` ${t("{0} lines", lines.length)}`),
       ),
       create("div", "purpose", ...prose(role)),
       this.body,
@@ -203,7 +204,7 @@ export class CodeCard {
       return create("div", "row removed", create("span", "number", `${row.oldLine + 1}`), source);
     }
     const count = row.endLine - row.line + 1;
-    const text = `${count} line${count === 1 ? "" : "s"} folded`;
+    const text = t(count === 1 ? "{0} line folded" : "{0} lines folded", count);
     return create("div", "row fold", create("span", "number", "⋯"), create("span", "source", text));
   }
 }

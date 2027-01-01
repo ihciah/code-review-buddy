@@ -1,3 +1,4 @@
+import { t } from "../../core/l10n";
 import type { AgentTurn } from "./agent";
 import { findProblem } from "./schema";
 
@@ -23,10 +24,11 @@ function parseAnswer(text: string, schema: object): unknown {
   try {
     answer = JSON.parse(json, dropNullField);
   } catch (error) {
-    throw new Error("The agent did not answer in the requested format.", { cause: error });
+    throw new Error(t("The agent did not answer in the requested format."), { cause: error });
   }
   const problem = findProblem(answer, schema);
-  if (problem) throw new Error(`The agent did not answer in the requested format: ${problem}.`);
+  if (problem)
+    throw new Error(t("The agent did not answer in the requested format: {0}.", problem));
   return answer;
 }
 

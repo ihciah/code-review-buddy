@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { t } from "../core/l10n";
 
 export interface TreeNode {
   label: string;
@@ -66,7 +67,7 @@ export class AgentTree implements vscode.TreeDataProvider<TreeNode> {
 
 /** The current step in one line, which unfolds into all steps so far. */
 class WorkingNode implements TreeNode {
-  readonly label = "Working";
+  readonly label = t("Working");
   readonly icon = new vscode.ThemeIcon("loading~spin");
 
   constructor(public steps: readonly string[]) {}
@@ -76,7 +77,7 @@ class WorkingNode implements TreeNode {
   }
 
   get tooltip(): string {
-    return this.steps.at(-1) ?? "Starting the agent";
+    return this.steps.at(-1) ?? t("Starting the agent");
   }
 
   get children(): TreeNode[] {

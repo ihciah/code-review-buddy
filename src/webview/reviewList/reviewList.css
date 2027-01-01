@@ -1,0 +1,89 @@
+body {
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.row:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.row:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.row.selected {
+  color: var(--vscode-list-activeSelectionForeground);
+  background: var(--vscode-list-activeSelectionBackground);
+}
+
+.mark {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: none;
+}
+
+.mark svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mark.new {
+  color: var(--vscode-descriptionForeground);
+  opacity: 0.6;
+}
+
+.mark.done {
+  color: var(--vscode-charts-green);
+}
+
+.mark.busy {
+  cursor: pointer;
+}
+
+.mark.busy circle {
+  stroke-dasharray: 26 12;
+  transform-origin: center;
+  animation: spin 1s linear infinite;
+}
+
+.mark.busy rect {
+  display: none;
+  fill: currentColor;
+}
+
+.mark.busy:is(:hover, :focus-visible) {
+  circle {
+    display: none;
+  }
+
+  rect {
+    display: inline;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

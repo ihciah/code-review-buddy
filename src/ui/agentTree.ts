@@ -26,8 +26,13 @@ export class AgentTree implements vscode.TreeDataProvider<TreeNode> {
   private readonly tree: vscode.TreeView<TreeNode>;
   private nodes: TreeNode[] = [];
   private working: WorkingNode | undefined;
+  /** Ends the progress bar of the view. */
+  private finish = () => {};
 
-  constructor(id: string, subscriptions: vscode.Disposable[]) {
+  constructor(
+    private readonly id: string,
+    subscriptions: vscode.Disposable[],
+  ) {
     this.tree = vscode.window.createTreeView(id, { treeDataProvider: this });
     subscriptions.push(this.tree);
   }
@@ -47,6 +52,8 @@ export class AgentTree implements vscode.TreeDataProvider<TreeNode> {
     } else {
       this.working = steps && new WorkingNode(steps);
       this.changed.fire(undefined);
+      this.finish();
+      if (steps) this.startProgress();
     }
   }
 
@@ -61,6 +68,13 @@ export class AgentTree implements vscode.TreeDataProvider<TreeNode> {
     const item = new vscode.TreeItem(node.label, node.children?.length ? state : None);
     const { description, tooltip, icon: iconPath, resource: resourceUri, command } = node;
     return Object.assign(item, { description, tooltip, iconPath, resourceUri, command });
+  }
+
+  private startProgress(): void {
+    const finished = new Promise<void>((resolve) => {
+      this.finish = resolve;
+    });
+    vscode.window.withProgress({ location: { viewId: this.id } }, () => finished);
   }
 }
 

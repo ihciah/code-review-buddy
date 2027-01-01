@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { SessionNotFoundError } from "../adapters/agents/agent";
 import { type AgentSettings, runAgent } from "../adapters/agents/registry";
 import type { GitRepo } from "../adapters/git";
+import type { AgentSlots } from "./agentSlots";
 import { type AgentAnswer, ANSWER_SCHEMA, HUNKS_FILE, SYSTEM_PROMPT } from "./prompt";
 
 /** A conversation to continue. Its setup cannot change, so another setup needs a new one. */
@@ -29,8 +30,11 @@ export class AgentSession {
   steps: readonly string[] = [];
   /** Settles when all work so far is done. */
   private settled: Promise<void> = Promise.resolve();
+  /** How much work is not done yet. */
+  private pending = 0;
   /** Aborted to stop the current work and to drop the work that waits. */
   private abort = new AbortController();
+  private isClosed = false;
   /** Revision of the source snapshot on disk. */
   private snapshot: string | undefined;
 
@@ -38,16 +42,27 @@ export class AgentSession {
     private readonly repo: GitRepo,
     /** A stable path lets the agent continue its conversation. */
     private readonly directory: string,
+    private readonly slots: AgentSlots,
     private readonly settings: () => AgentSettings,
     private readonly onChange: () => void,
     public conversation: Conversation | undefined,
   ) {}
 
+  /** Whether the agent is working or has work that waits. */
+  get isBusy(): boolean {
+    return this.pending > 0;
+  }
+
   /** Runs work that asks the agent and saves the answer, after all earlier work is done. */
   enqueue(work: () => Promise<void>): Promise<void> {
     const { signal } = this.abort;
+    this.count(1);
     return this.append(async () => {
-      if (!signal.aborted) await work();
+      try {
+        if (!signal.aborted && !this.isClosed) await work();
+      } finally {
+        this.count(-1);
+      }
     });
   }
 
@@ -58,9 +73,9 @@ export class AgentSession {
       ...(question.signal ? [question.signal] : []),
     ]);
     if (signal.aborted) return undefined;
-    this.report(["Preparing the source snapshot"]);
+    this.report(["Waiting for other agents to finish"]);
     try {
-      return await this.answer(question, signal);
+      return await this.slots.run(signal, () => this.answer(question, signal));
     } catch (error) {
       if (signal.aborted) return undefined;
       throw error;
@@ -75,9 +90,15 @@ export class AgentSession {
     await this.settled;
   }
 
-  /** Stops and deletes the source snapshot. Later work waits for this and starts over. */
-  release(): Promise<void> {
+  /** Stops for good: later work is dropped. Also deletes the source snapshot. */
+  close(): Promise<void> {
+    this.isClosed = true;
     this.stop();
+    return this.release();
+  }
+
+  /** Deletes the source snapshot after all earlier work is done. Later work creates it again. */
+  release(): Promise<void> {
     return this.append(async () => {
       this.snapshot = undefined;
       await rm(this.directory, { recursive: true, force: true });
@@ -90,12 +111,18 @@ export class AgentSession {
     return done;
   }
 
+  private count(change: 1 | -1): void {
+    this.pending += change;
+    this.onChange();
+  }
+
   private report(steps: string[]): void {
     this.steps = steps;
     this.onChange();
   }
 
   private async answer(question: Question, signal: AbortSignal): Promise<AgentAnswer> {
+    this.report(["Preparing the source snapshot"]);
     await this.prepareSnapshot(question.revision);
     await writeFile(join(this.directory, HUNKS_FILE), question.hunks);
     signal.throwIfAborted();

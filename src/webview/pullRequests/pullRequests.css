@@ -1,0 +1,84 @@
+@import "../reviewList/reviewList.css";
+
+p {
+  margin: 0;
+  padding: 4px 8px;
+}
+
+.row,
+.heading,
+.more {
+  height: 22px;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.layers {
+  padding-left: 16px;
+}
+
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--vscode-icon-foreground);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon.open {
+  color: var(--vscode-charts-green);
+}
+
+.icon.draft {
+  color: var(--vscode-descriptionForeground);
+}
+
+.icon.closed {
+  color: var(--vscode-charts-red);
+}
+
+.icon.merged {
+  color: var(--vscode-charts-purple);
+}
+
+.title,
+.details {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Only gets the space that the title leaves. */
+.details {
+  flex: 1 1 0;
+  opacity: 0.7;
+  font-size: 0.9em;
+}
+
+.wanted .number {
+  color: var(--vscode-list-highlightForeground);
+  font-weight: bold;
+}
+
+.more {
+  display: block;
+  padding: 0 8px;
+  color: var(--vscode-textLink-foreground);
+  background: none;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.more:hover {
+  text-decoration: underline;
+}

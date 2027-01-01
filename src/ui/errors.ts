@@ -9,7 +9,8 @@ export async function reportErrors(work: Promise<unknown>): Promise<void> {
     await work;
   } catch (error) {
     const message = `Code Review Buddy: ${error instanceof Error ? error.message : String(error)}`;
-    const actions = error instanceof AgentNotFoundError ? [CONFIGURE] : [];
+    const reason = error instanceof Error && error.cause ? error.cause : error;
+    const actions = reason instanceof AgentNotFoundError ? [CONFIGURE] : [];
     vscode.window.showErrorMessage(message, ...actions).then((action) => {
       if (action) vscode.commands.executeCommand("reviewBuddy.configureAgent");
     });

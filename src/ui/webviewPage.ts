@@ -4,7 +4,7 @@ import * as vscode from "vscode";
 export function loadPage(
   webview: vscode.Webview,
   extension: vscode.Uri,
-  page: "graph" | "guide" | "agents",
+  page: "graph" | "pullRequests" | "guide" | "agents",
   body = "",
 ): void {
   const root = vscode.Uri.joinPath(extension, "dist", "webview");

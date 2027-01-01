@@ -2,6 +2,11 @@
 export type ReviewTarget =
   { kind: "commit"; sha: string } | { kind: "pullRequest"; number: number };
 
+/** Identifies a target among those of its kind. */
+export function idOf(target: ReviewTarget): string {
+  return target.kind === "commit" ? target.sha : `${target.number}`;
+}
+
 /** The two trees being compared. */
 export interface Revisions {
   base: string;

@@ -1,40 +1,21 @@
 import * as vscode from "vscode";
 import { GraphLayout } from "../core/graphLayout";
-import type { Commit } from "../core/model";
+import type { Commit, ReviewTarget } from "../core/model";
 import { matchesQuery } from "../core/search";
 import type { CommitRow, ToExtension, ToWebview } from "../webview/graph/protocol";
-import { reportErrors } from "./errors";
-import type { Repositories } from "./repositories";
-import { loadPage } from "./webviewPage";
+import { ReviewListView } from "./reviewListView";
 
 const BRANCHES_KEY = "graph.branches";
 
 const BODY = `<input type="search" placeholder="Search message, author or hash" aria-label="Search commits">
   <div id="viewport"><div id="list"></div></div>`;
 
-export class GraphView implements vscode.WebviewViewProvider {
-  private view: vscode.WebviewView | undefined;
+export class GraphView extends ReviewListView<ToWebview> {
+  protected readonly kind = "commit";
+  protected readonly page = "graph";
+  protected override readonly body = BODY;
   private rows: AsyncGenerator<CommitRow[], void, void> | undefined;
   private query = "";
-  private selected: string | undefined;
-
-  constructor(
-    private readonly context: vscode.ExtensionContext,
-    private readonly repositories: Repositories,
-    private readonly open: (sha: string) => void,
-  ) {
-    repositories.onDidChange(() => this.reload(), this, context.subscriptions);
-  }
-
-  resolveWebviewView(view: vscode.WebviewView): void {
-    this.view = view;
-    view.webview.onDidReceiveMessage((message: ToExtension) => reportErrors(this.receive(message)));
-    view.onDidDispose(() => {
-      this.view = undefined;
-      this.rows?.return();
-    });
-    loadPage(view.webview, this.context.extensionUri, "graph", BODY);
-  }
 
   reload(): void {
     this.rows?.return();
@@ -42,9 +23,13 @@ export class GraphView implements vscode.WebviewViewProvider {
     this.post({ type: "reset" });
   }
 
-  select(sha: string | undefined): void {
-    this.selected = sha;
-    this.post({ type: "select", sha });
+  protected async loadMore(): Promise<void> {
+    const source = this.rows;
+    const next = await source?.next();
+    if (source !== this.rows) return; // A newer query replaced this one.
+    const rows = next?.value ?? [];
+    this.post({ type: "rows", rows, done: next?.done ?? true });
+    this.showStates(rows.map(({ sha }) => sha));
   }
 
   async filterBranches(): Promise<void> {
@@ -72,30 +57,19 @@ export class GraphView implements vscode.WebviewViewProvider {
     return this.context.workspaceState.get<Record<string, string[]>>(BRANCHES_KEY, {})[root] ?? [];
   }
 
-  private async receive(message: ToExtension): Promise<void> {
-    switch (message.type) {
-      case "ready":
-        this.reload();
-        this.select(this.selected);
-        break;
-      case "search":
-        this.query = message.query;
-        this.reload();
-        break;
-      case "more":
-        await this.sendMore();
-        break;
-      case "open":
-        this.open(message.sha);
-        break;
-    }
+  protected toTarget(sha: string): ReviewTarget {
+    return { kind: "commit", sha };
   }
 
-  private async sendMore(): Promise<void> {
-    const source = this.rows;
-    const next = await source?.next();
-    if (source !== this.rows) return; // A newer query replaced this one.
-    this.post({ type: "rows", rows: next?.value ?? [], done: next?.done ?? true });
+  protected override dispose(): void {
+    super.dispose();
+    this.rows?.return();
+  }
+
+  protected override async receive(message: ToExtension): Promise<void> {
+    if (message.type !== "search") return super.receive(message);
+    this.query = message.query;
+    this.reload();
   }
 
   private async *readRows(query: string): AsyncGenerator<CommitRow[], void, void> {
@@ -110,10 +84,6 @@ export class GraphView implements vscode.WebviewViewProvider {
         ? commits.filter((commit) => matchesQuery(commit, query)).map((commit) => toRow(commit))
         : commits.map((commit) => toRow(commit, layout));
     }
-  }
-
-  private post(message: ToWebview): void {
-    this.view?.webview.postMessage(message);
   }
 }
 

@@ -1,16 +1,11 @@
 import type { GraphRow } from "../../core/graphLayout";
+import type { FromReviewList, ToReviewList } from "../reviewList/protocol";
 
 /** Messages between the commit graph webview and the extension. */
-export type ToExtension =
-  | { type: "ready" }
-  | { type: "search"; query: string }
-  | { type: "more" }
-  | { type: "open"; sha: string };
+export type ToExtension = FromReviewList | { type: "search"; query: string };
 
 export type ToWebview =
-  | { type: "reset" }
-  | { type: "rows"; rows: CommitRow[]; done: boolean }
-  | { type: "select"; sha: string | undefined };
+  ToReviewList | { type: "reset" } | { type: "rows"; rows: CommitRow[]; done: boolean };
 
 export interface CommitRow {
   sha: string;

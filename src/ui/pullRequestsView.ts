@@ -1,54 +1,31 @@
 import * as vscode from "vscode";
-import { GitHub, type PullRequestSummary, type Stack } from "../adapters/github";
-import type { Repositories } from "./repositories";
+import { GitHub } from "../adapters/github";
+import type { ReviewTarget } from "../core/model";
+import type { Content, ToWebview } from "../webview/pullRequests/protocol";
+import { ReviewListView } from "./reviewListView";
 
 /** The default of `gh pr list`. */
 const PAGE_SIZE = 30;
 
-type Node =
-  | { kind: "pullRequest"; pullRequest: PullRequestSummary; place?: Place }
-  | { kind: "stack"; stack: Stack; wanted: number }
-  | { kind: "base"; branch: string }
-  | { kind: "more" };
+const NOTHING: Content = { kind: "message", text: "" };
 
-/** Where a pull request is in its stack. */
-interface Place {
-  position: number;
-  size: number;
-  /** It is the one that the user searched for. */
-  isWanted: boolean;
-}
-
-export class PullRequestsView implements vscode.TreeDataProvider<Node> {
-  private readonly changed = new vscode.EventEmitter<void>();
-  readonly onDidChangeTreeData = this.changed.event;
-  private readonly tree: vscode.TreeView<Node>;
+/** Lists pull requests, or a stack of them. */
+export class PullRequestsView extends ReviewListView<ToWebview> {
+  protected readonly kind = "pullRequest";
+  protected readonly page = "pullRequests";
   private query = "";
   private limit = PAGE_SIZE;
-  /** Identifies the latest load. Older ones must not change the message anymore. */
+  /** Identifies the latest load. Only that one is shown. */
   private latest: symbol | undefined;
-
-  constructor(
-    subscriptions: vscode.Disposable[],
-    private readonly repositories: Repositories,
-    private readonly openCommand: string,
-    private readonly loadMoreCommand: string,
-  ) {
-    this.tree = vscode.window.createTreeView("reviewBuddy.pullRequests", {
-      treeDataProvider: this,
-    });
-    subscriptions.push(this.tree);
-    repositories.onDidChange(() => this.reload(), this, subscriptions);
-  }
 
   reload(): void {
     this.limit = PAGE_SIZE;
-    this.changed.fire();
+    this.load();
   }
 
-  loadMore(): void {
+  protected async loadMore(): Promise<void> {
     this.limit += PAGE_SIZE;
-    this.changed.fire();
+    await this.load();
   }
 
   async search(): Promise<void> {
@@ -64,100 +41,50 @@ export class PullRequestsView implements vscode.TreeDataProvider<Node> {
     this.reload();
   }
 
-  async getChildren(node?: Node): Promise<Node[]> {
-    if (node) return node.kind === "stack" ? layersOf(node) : [];
-    const repo = this.repositories.current;
-    if (!repo) return [];
+  /** The numbers in the list mean other pull requests now, so it must not be used any longer. */
+  protected override startOver(): void {
+    this.post({ type: "show", content: NOTHING });
+    super.startOver();
+  }
+
+  protected toTarget(id: string): ReviewTarget {
+    return { kind: "pullRequest", number: Number(id) };
+  }
+
+  private async load(): Promise<void> {
+    const { view } = this;
+    if (!view) return;
     const load = Symbol();
     this.latest = load;
-    const setMessage = (message: string | undefined) => {
-      if (this.latest === load) this.tree.message = message;
-    };
-    this.tree.description = this.query;
-    try {
-      const found = await this.load(new GitHub(repo));
-      setMessage(found.length === 0 ? "No pull requests found." : undefined);
-      return found;
-    } catch (error) {
-      setMessage((error as Error).message);
-      return [];
-    }
+    view.description = this.query;
+    const location = { viewId: "reviewBuddy.pullRequests" };
+    const content = await vscode.window.withProgress({ location }, () =>
+      this.find().catch((error: Error): Content => ({ kind: "message", text: error.message })),
+    );
+    if (this.latest !== load) return;
+    this.post({ type: "show", content });
+    this.showStates(numbersIn(content).map(String));
   }
 
-  getTreeItem(node: Node): vscode.TreeItem {
-    switch (node.kind) {
-      case "pullRequest":
-        return this.toItem(node.pullRequest, node.place);
-      case "stack":
-        return toStackItem(node.stack);
-      case "base": {
-        const item = new vscode.TreeItem(node.branch);
-        return Object.assign(item, {
-          ...{ description: "base", iconPath: new vscode.ThemeIcon("git-branch") },
-        });
-      }
-      case "more": {
-        const command = { title: "Load More", command: this.loadMoreCommand };
-        return Object.assign(new vscode.TreeItem("Load more"), { command });
-      }
-    }
-  }
-
-  private async load(github: GitHub): Promise<Node[]> {
+  private async find(): Promise<Content> {
     const { query, limit } = this;
+    const repo = this.repositories.current;
+    if (!repo) return NOTHING;
+    const github = new GitHub(repo);
     const [, digits] = /^#?(\d+)$/.exec(query) ?? [];
     const found = digits && (await github.find(Number(digits)));
     if (found && "pullRequests" in found) {
-      return [{ kind: "stack", stack: found, wanted: Number(digits) }];
+      return { kind: "stack", stack: found, wanted: Number(digits) };
     }
     // A number can also be part of a title.
-    const list = found ? [found] : await github.list(query, limit);
-    const nodes = list.map((pullRequest): Node => ({ kind: "pullRequest", pullRequest }));
-    return list.length < limit ? nodes : [...nodes, { kind: "more" }];
-  }
-
-  private toItem(pullRequest: PullRequestSummary, place?: Place): vscode.TreeItem {
-    const { number, title, additions, deletions, author } = pullRequest;
-    const label = `#${number} ${title}`;
-    const highlights: [number, number][] = place?.isWanted ? [[0, `#${number}`.length]] : [];
-    const position = place && `${place.position}/${place.size}`;
-    const size = `+${additions} −${deletions}`;
-    return Object.assign(new vscode.TreeItem({ label, highlights }), {
-      description: [position, size, author?.login].filter(Boolean).join(" · "),
-      ...{ tooltip: label, iconPath: iconOf(pullRequest) },
-      command: { title: "Review", command: this.openCommand, arguments: [number] },
-    });
+    const pullRequests = found ? [found] : await github.list(query, limit);
+    if (pullRequests.length === 0) return { kind: "message", text: "No pull requests found." };
+    return { kind: "list", pullRequests, hasMore: pullRequests.length >= limit };
   }
 }
 
-/** Drawn like a stack: the last pull request on top, and what all of them build on below. */
-function layersOf({ stack, wanted }: Extract<Node, { kind: "stack" }>): Node[] {
-  const { pullRequests, base } = stack;
-  const layers = pullRequests.map((pullRequest, i): Node => {
-    const isWanted = pullRequest.number === wanted;
-    const place = { position: i + 1, size: pullRequests.length, isWanted };
-    return { kind: "pullRequest", pullRequest, place };
-  });
-  return [...layers.reverse(), { kind: "base", branch: base }];
-}
-
-function toStackItem({ number, pullRequests }: Stack): vscode.TreeItem {
-  const { Expanded } = vscode.TreeItemCollapsibleState;
-  const merged = pullRequests.filter(({ state }) => state === "MERGED").length;
-  const counts = [`${pullRequests.length} pull requests`, merged > 0 && `${merged} merged`];
-  return Object.assign(new vscode.TreeItem(`Stack #${number}`, Expanded), {
-    description: counts.filter(Boolean).join(" · "),
-    iconPath: new vscode.ThemeIcon("layers"),
-  });
-}
-
-/** Shapes and colors of GitHub. */
-function iconOf({ state, isDraft }: PullRequestSummary): vscode.ThemeIcon {
-  const icon = (name: string, color: string) =>
-    new vscode.ThemeIcon(name, new vscode.ThemeColor(color));
-  if (state === "MERGED") return icon("git-merge", "charts.purple");
-  if (state === "CLOSED") return icon("git-pull-request-closed", "charts.red");
-  return isDraft
-    ? icon("git-pull-request-draft", "descriptionForeground")
-    : icon("git-pull-request", "charts.green");
+function numbersIn(content: Content): number[] {
+  if (content.kind === "message") return [];
+  const { pullRequests } = content.kind === "stack" ? content.stack : content;
+  return pullRequests.map(({ number }) => number);
 }

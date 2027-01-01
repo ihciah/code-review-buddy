@@ -9,7 +9,7 @@ import {
   mergePartial,
   type Scope,
 } from "../core/explanations";
-import type { Change, Hunk, ReviewTarget } from "../core/model";
+import { type Change, type Hunk, idOf, type ReviewTarget } from "../core/model";
 import { describeChange, explainPrompt, renderHunks } from "./prompt";
 import { Store } from "./store";
 import { Subject, type SubjectContext, type SubjectRecord } from "./subject";
@@ -17,6 +17,8 @@ import { Subject, type SubjectContext, type SubjectRecord } from "./subject";
 export interface ReviewContext extends SubjectContext {
   github: GitHub;
 }
+
+type StoreContext = Pick<ReviewContext, "repo" | "storage">;
 
 type ReviewRecord = SubjectRecord & Explanations;
 
@@ -37,14 +39,18 @@ export class Review extends Subject<ReviewRecord> {
   }
 
   static async open(target: ReviewTarget, context: ReviewContext): Promise<Review> {
-    const { repo, storage } = context;
-    const name = target.kind === "commit" ? `commit-${target.sha}` : `pr-${target.number}`;
-    const store = new Store<ReviewRecord>(storage, repo.root, name);
+    const store = storeOf(target, context);
     const load = () => resolve(target, context);
     const [change, record] = await Promise.all([load(), store.load()]);
     const review = new Review(target, load, change, context, store, { hunks: {}, ...record });
     await review.discussions.locate(change);
     return review;
+  }
+
+  /** Whether there are explanations or a guide from an earlier run, be they current or not. */
+  static async isDone(target: ReviewTarget, context: StoreContext): Promise<boolean> {
+    const record = await storeOf(target, context).load();
+    return record?.overviewOf !== undefined || record?.guide !== undefined;
   }
 
   get change(): Change {
@@ -74,16 +80,16 @@ export class Review extends Subject<ReviewRecord> {
 
   /** Explains whatever is missing or out of date. */
   explainGap(): Promise<void> {
-    return this.session.enqueue(() => this.explain(this.gap, this.context.settings().scope));
+    return this.enqueue(() => this.explain(this.gap, this.context.settings().scope));
   }
 
   explainHunk(hunk: Hunk): Promise<void> {
-    return this.session.enqueue(() => this.explain({ hunks: [hunk], overview: false }, "all"));
+    return this.enqueue(() => this.explain({ hunks: [hunk], overview: false }, "all"));
   }
 
   /** Discards the explanations and the conversation, and explains the change again. */
   regenerate(): Promise<void> {
-    return this.session.enqueue(() => {
+    return this.enqueue(() => {
       this.record = { ...this.record, hunks: {}, overview: undefined, overviewOf: undefined };
       this.session.conversation = undefined;
       return this.explain(this.gap, this.context.settings().scope);
@@ -122,6 +128,11 @@ export class Review extends Subject<ReviewRecord> {
   protected describe(): string {
     return describeChange(this.target, this.current, this.repo.root);
   }
+}
+
+function storeOf(target: ReviewTarget, { repo, storage }: StoreContext): Store<ReviewRecord> {
+  const prefix = target.kind === "commit" ? "commit" : "pr";
+  return new Store(storage, repo.root, `${prefix}-${idOf(target)}`);
 }
 
 async function resolve(target: ReviewTarget, { repo, github }: ReviewContext): Promise<Change> {

@@ -75,6 +75,7 @@
         {
           "id": "reviewBuddy.pullRequests",
           "name": "Pull Requests",
+          "type": "webview",
           "when": "workbenchState != empty"
         },
         {
@@ -621,6 +622,11 @@
           "default": "Scope:\n- Follow the path from where it starts to where the behavior is decided. Include unchanged files that call the changed code or are called by it.\n- Aim for 3 to 12 files. Stop at external systems.\n\nThe guide is drawn as a map and read at a glance, so keep every text short:\n- Summary: 3 to 5 points of at most 80 characters, each backed by the code that proves it.\n- Files and external systems: a role of at most 32 characters.\n- Links: a label of at most 24 characters.\n- Callouts: a title of at most 40 characters, and a body of one or two plain sentences with at most 160 characters.\n\nCallouts:\n- Point out only code that deserves attention. Say what it means for the reader, not what it does.\n- Mark the whole block that the callout is about, such as a branch or a function.\n- Connect the callouts: link every call, request and flow of data between them.\n\nTour: 4 to 9 steps in reading order.\n\nWrite identifiers, file names and values as `inline code`.",
           "markdownDescription": "Instructions for guides. Edit the default to change their focus, size or tone. Run *Code Review Buddy: Write the Guide Again* to apply it to an existing guide."
         },
+        "reviewBuddy.guide.automatic": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also write a guide when you open a commit or pull request that has none yet. This takes the agent another turn."
+        },
         "reviewBuddy.question.prompt": {
           "type": "string",
           "editPresentation": "multilineText",
@@ -673,6 +679,12 @@
           "default": "claude",
           "scope": "machine",
           "markdownDescription": "The agent that explains the code. Run *Code Review Buddy: Configure Agent* to see which ones are installed."
+        },
+        "reviewBuddy.agent.maxParallel": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "markdownDescription": "How many agents may run at the same time, for example when you open several pull requests. The others wait. `0` means that there is no limit."
         },
         "reviewBuddy.agent.claude.path": {
           "type": "string",

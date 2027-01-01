@@ -51,6 +51,7 @@ Select code and choose **Ask About This Code**, or click the **+** beside a line
 
 ### 🔎 Everything around it
 
+- **No waiting in front of the screen.** Open several commits or pull requests one after the other. The agent goes on in the background. The circle in front of each one tells what to expect: gray if it was not explained yet, spinning while the agent works, and green with a check mark once it is done.
 - **Any commit, any pull request.** Browse the commit graph, search by message, author or hash, or open a pull request by number. The number of a stack, or of a pull request in it, finds the whole [stack](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests-apis-and-webhooks).
 - **Native diffs.** Your theme, font and shortcuts. **Open File** takes you to the file on disk, with go to definition and editing.
 - **Tests out of the way.** One click hides test code, also inside source files, such as `#[cfg(test)]` modules in Rust. What counts as a test is up to your settings.
@@ -64,7 +65,7 @@ Select code and choose **Ask About This Code**, or click the **+** beside a line
 3. Unless you use Claude Code, run **Code Review Buddy: Configure Agent** and choose your agent. The page shows which ones it found. If it found the wrong executable or none, enter the path.
 4. Click the smiling speech bubble in the activity bar and select a commit or a pull request.
 
-The first time you open a change, the agent starts to explain it. This uses your own plan or API key. To spend less, choose a smaller model on the same page, or set `reviewBuddy.explain.scope` to `overview` and right-click a change to **Explain This Change** when you need it.
+The first time you open a change, the agent starts to explain it and finishes even if you open something else. To stop it, click the spinning circle in the list. This uses your own plan or API key. To spend less, choose a smaller model on the same page, or set `reviewBuddy.explain.scope` to `overview` and right-click a change to **Explain This Change** when you need it.
 
 ## Is it safe?
 
@@ -107,10 +108,12 @@ The first time you open a change, the agent starts to explain it. This uses your
 | `reviewBuddy.explain.language`    | VS Code's language  | Language of everything the agent writes                                   |
 | `reviewBuddy.explain.prompt`      | see settings        | Instructions for the overview and the notes                               |
 | `reviewBuddy.guide.prompt`        | see settings        | Instructions for guides                                                   |
+| `reviewBuddy.guide.automatic`     | off                 | Also write a guide when you open a change that has none yet               |
 | `reviewBuddy.question.prompt`     | see settings        | Instructions for answers                                                  |
 | `reviewBuddy.tests.patterns`      | common conventions  | Globs of test files                                                       |
 | `reviewBuddy.tests.inline`        | Rust, Zig, C++      | What test code inside other files starts with, by glob                    |
 | `reviewBuddy.agent.kind`          | `claude`            | `claude`, `codex`, `antigravity`, `zcode` or `pi`                         |
+| `reviewBuddy.agent.maxParallel`   | `0` (no limit)      | How many agents may run at the same time. The others wait                 |
 | `reviewBuddy.agent.<kind>.path`   | found automatically | Executable of that agent. Empty looks in the `PATH` and in `~/.local/bin` |
 | `reviewBuddy.agent.<kind>.model`  | CLI default         | Model, for example `sonnet`. ZCode uses the one chosen in ZCode           |
 | `reviewBuddy.agent.<kind>.effort` | CLI default         | Effort level, for example `medium`. Not for ZCode                         |

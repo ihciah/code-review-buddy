@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { type Discussion, type Exchange, type Passage, relocate } from "../core/discussions";
 import type { Revisions } from "../core/model";
-import type { AgentSession, Question } from "./agentSession";
+import type { Question } from "./agentSession";
 
 interface Host {
-  session: AgentSession;
+  /** Runs work of the agent after all earlier work is done. */
+  enqueue(work: () => Promise<void>): Promise<void>;
   /** Reads the file of a passage. */
   read(passage: Passage, revisions: Revisions): Promise<string>;
   /** Answers the last question. Returns undefined if the agent was stopped. */
@@ -65,7 +66,7 @@ export class Discussions {
     this.pending.set(discussion, turn);
     this.host.onChange();
     try {
-      const answered = this.host.session.enqueue(async () => {
+      const answered = this.host.enqueue(async () => {
         if (turn.abort.signal.aborted) return;
         turn.state = "answering";
         await this.answer(discussion, exchange, turn.abort.signal);

@@ -11,7 +11,7 @@ import {
 } from "../core/guide";
 import type { Change } from "../core/model";
 import { CodeQuestion } from "../review/question";
-import type { Subject } from "../review/subject";
+import type { ContextFactory, Subject } from "../review/subject";
 import type { CanvasData } from "../webview/guide/protocol";
 import type { AgentTree } from "./agentTree";
 import { commandUri } from "./commandUri";
@@ -20,7 +20,6 @@ import { reportErrors } from "./errors";
 import type { GuideCanvas } from "./guideCanvas";
 import { buildGuideTree, OPEN_CODE } from "./guideTree";
 import { SourceFiles } from "./sourceFiles";
-import { subjectContext } from "./subjectContext";
 import type { ThreadItem, Threads } from "./threads";
 
 /** Takes the id of a callout. */
@@ -55,7 +54,7 @@ export class GuideController {
   private readonly questions = new Map<string, CodeQuestion>();
 
   constructor(
-    private readonly storage: string,
+    private readonly contextOf: ContextFactory,
     private readonly views: GuideViews,
   ) {
     this.render();
@@ -93,7 +92,7 @@ export class GuideController {
   async guideThrough(subject: Subject): Promise<void> {
     await this.show(subject);
     if (this.view?.subject !== subject) return; // The user already picked something else.
-    if (!subject.isGuideCurrent) await this.write(subject, false);
+    if (!subject.isGuideCurrent) await this.write(subject);
     if (this.view?.subject === subject && this.view.guide) this.openCanvas();
   }
 
@@ -106,7 +105,7 @@ export class GuideController {
     if (!text?.trim()) return;
     const request = {};
     this.requested = request;
-    const context = subjectContext(repo, this.storage, () => this.render());
+    const context = this.contextOf(repo, () => this.render());
     const opened = await CodeQuestion.open(text.trim(), context);
     const known = this.questions.get(opened.id);
     await known?.discussions.locate(known.change); // Files on disk may have changed.
@@ -115,6 +114,20 @@ export class GuideController {
     this.questions.set(question.id, question);
     this.render();
     await this.guideThrough(question);
+  }
+
+  /** Writes a guide, which then appears if its subject is on screen. */
+  async write(subject: Subject, again = false): Promise<void> {
+    const operation = { subject };
+    this.writing.add(operation);
+    this.render();
+    try {
+      await subject.createGuide(again);
+    } finally {
+      this.writing.delete(operation);
+      this.render();
+      await this.showAgain(subject);
+    }
   }
 
   async recreate(): Promise<void> {
@@ -128,7 +141,7 @@ export class GuideController {
   async close(): Promise<void> {
     this.requested = {};
     this.view = undefined;
-    await Promise.allSettled([...this.questions.values()].map((question) => question.release()));
+    await Promise.allSettled([...this.questions.values()].map((question) => question.close()));
   }
 
   openCanvas(callout?: string): void {
@@ -164,20 +177,6 @@ export class GuideController {
     });
     this.views.threads.show(view ? placeThreads(view) : []);
     this.views.discussions.show("guide", view?.subject);
-  }
-
-  private async write(subject: Subject, again: boolean): Promise<void> {
-    const operation = { subject };
-    this.writing.add(operation);
-    this.render();
-    try {
-      const location = { viewId: "reviewBuddy.guide" };
-      await vscode.window.withProgress({ location }, () => subject.createGuide(again));
-    } finally {
-      this.writing.delete(operation);
-      this.render();
-      await this.showAgain(subject);
-    }
   }
 
   /** Other work on a review shows in the view of the changes. */

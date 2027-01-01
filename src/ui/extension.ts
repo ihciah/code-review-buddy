@@ -2,6 +2,8 @@ import { rm } from "node:fs/promises";
 import * as vscode from "vscode";
 import type { FileChange, ReviewTarget } from "../core/model";
 import type { Part } from "../core/notes";
+import { AgentSlots } from "../review/agentSlots";
+import { Reviews } from "../review/reviews";
 import { snapshotsDirectory } from "../review/store";
 import { AgentPage } from "./agentPage";
 import { AgentTree } from "./agentTree";
@@ -16,7 +18,8 @@ import { NotesView } from "./notesView";
 import { PullRequestsView } from "./pullRequestsView";
 import { Repositories } from "./repositories";
 import { ReviewController } from "./reviewController";
-import { editPrompt, onDidChangeSettings } from "./settings";
+import { editPrompt, maxAgents, onDidChangeSettings } from "./settings";
+import { subjectContexts } from "./subjectContext";
 import { Threads } from "./threads";
 
 let controllers: { close(): Promise<void> }[] = [];
@@ -36,12 +39,20 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const discussions = new DiscussionsView();
   const callouts = new Threads("reviewBuddy.guide", "Code Review Buddy Guide");
   const canvas = new GuideCanvas(context.extensionUri, (path, line) => guide.openCode(path, line));
-  const guide: GuideController = new GuideController(storageUri.fsPath, {
+  const slots = new AgentSlots(maxAgents);
+  const contextOf = subjectContexts(storageUri.fsPath, slots);
+  const guide: GuideController = new GuideController(contextOf, {
     tree: new AgentTree("reviewBuddy.guide", subscriptions),
     ...{ threads: callouts, canvas, discussions },
   });
   const views = { changes, notes, documents, guide, discussions };
-  const reviews = new ReviewController(context, storageUri.fsPath, views);
+  const opened = new Reviews(contextOf, {
+    onChange: (review) => reviews.follow(review),
+    onStateChange: (target) => {
+      for (const list of lists) list.update(target);
+    },
+  });
+  const reviews: ReviewController = new ReviewController(context, opened, views);
   controllers = [reviews, guide];
 
   const agentPage = new AgentPage(context.extensionUri);
@@ -52,18 +63,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   };
   const open = async (target: ReviewTarget) => {
     const repo = requireRepository();
-    graph.select(target.kind === "commit" ? target.sha : undefined);
+    for (const list of lists) list.select(target);
     await reviews.open(repo, target);
   };
-  const graph = new GraphView(context, repositories, (sha) =>
-    reportErrors(open({ kind: "commit", sha })),
-  );
-  const pullRequests = new PullRequestsView(
-    subscriptions,
-    repositories,
-    "reviewBuddy.openPullRequest",
-    "reviewBuddy.loadMorePullRequests",
-  );
+  const openFromList = (target: ReviewTarget) => void reportErrors(open(target));
+  const graph = new GraphView(context, repositories, opened, openFromList);
+  const pullRequests = new PullRequestsView(context, repositories, opened, openFromList);
+  const lists = [graph, pullRequests];
 
   const commands: Record<string, (...args: never[]) => unknown> = {
     selectRepository: () => repositories.pick(),
@@ -74,7 +80,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       pullRequests.reload();
       return reviews.followPushes();
     },
-    loadMorePullRequests: () => pullRequests.loadMore(),
     openPullRequest: async (number?: number) => {
       const chosen = number ?? (await askPullRequestNumber());
       if (chosen) await open({ kind: "pullRequest", number: chosen });
@@ -111,15 +116,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     subscriptions.push(vscode.commands.registerCommand(`reviewBuddy.${name}`, run));
   }
 
+  const keepAlive = { webviewOptions: { retainContextWhenHidden: true } };
   subscriptions.push(
     ...[notes, callouts, discussions, documents.register()],
     onDidChangeSettings(() => {
+      slots.fill();
       reportErrors(reviews.applySettings());
       agentPage.render();
     }),
-    vscode.window.registerWebviewViewProvider("reviewBuddy.graph", graph, {
-      webviewOptions: { retainContextWhenHidden: true },
-    }),
+    vscode.window.registerWebviewViewProvider("reviewBuddy.graph", graph, keepAlive),
+    vscode.window.registerWebviewViewProvider("reviewBuddy.pullRequests", pullRequests, keepAlive),
   );
 }
 

@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GitHub } from "../src/adapters/github";
 import type { Passage } from "../src/core/discussions";
 import type { ReviewTarget } from "../src/core/model";
+import { AgentSlots } from "../src/review/agentSlots";
 import { CodeQuestion } from "../src/review/question";
 import { Review, type ReviewContext } from "../src/review/review";
+import { type ReviewState, Reviews } from "../src/review/reviews";
 import type { ReviewSettings } from "../src/review/subject";
 import { TempRepo } from "./support/tempRepo";
 
@@ -20,6 +22,8 @@ let temp: TempRepo;
 let settings: ReviewSettings;
 let context: ReviewContext;
 let onChange: () => void;
+/** How many agents may run at the same time. */
+let limit: number;
 
 beforeEach(() => {
   temp = new TempRepo();
@@ -34,10 +38,12 @@ beforeEach(() => {
     },
   };
   onChange = () => {};
+  limit = 0;
   context = {
     repo: temp.repo,
     github: new GitHub(temp.repo),
     storage: join(temp.directory, "storage"),
+    slots: new AgentSlots(() => limit),
     settings: () => settings,
     readWorkingTree: (path) => readFile(join(temp.root, path), "utf8"),
     onChange: () => onChange(),
@@ -57,6 +63,13 @@ const calls = () =>
 function commitTarget(): ReviewTarget {
   temp.commit("base", { "a.txt": lines() });
   return { kind: "commit", sha: temp.commit("change", { "a.txt": lines([5, "x"], [30, "y"]) }) };
+}
+
+/** Makes the agent write its answer, but not finish until the returned function is called. */
+function hang(): () => void {
+  const file = join(temp.directory, "hang");
+  writeFileSync(file, "");
+  return () => rmSync(file);
 }
 
 const passage = (line: number, text: string): Passage => ({
@@ -139,7 +152,7 @@ describe("Discussions", () => {
   });
 
   it("stops one question without touching other work", async () => {
-    writeFileSync(join(temp.directory, "hang"), "");
+    const finish = hang();
     const review = await Review.open(commitTarget(), context);
     const { discussions } = review;
     const answered = until(() => discussions.visible[0]?.exchanges[0]?.answer === "First line\n");
@@ -153,7 +166,7 @@ describe("Discussions", () => {
       ...["answering", "waiting"],
     ]);
 
-    rmSync(join(temp.directory, "hang"));
+    finish();
     discussions.stop(second);
     expect(discussions.stateOf(second)).toBe("done");
     const again = discussions.ask(second, "Again?");
@@ -172,7 +185,7 @@ describe("Discussions", () => {
   });
 
   it("keeps a question that was waiting when the agent was stopped", async () => {
-    writeFileSync(join(temp.directory, "hang"), "");
+    hang();
     const target = commitTarget();
     const review = await Review.open(target, context);
     const running = until(() => Object.keys(review.explanations.hunks).length > 0);
@@ -289,8 +302,8 @@ describe("Review", () => {
     expect(calls()).toHaveLength(3);
   });
 
-  it("keeps finished notes when stopped, and deletes the snapshot when released", async () => {
-    writeFileSync(join(temp.directory, "hang"), "");
+  it("keeps finished notes when stopped, and deletes the snapshot when closed", async () => {
+    hang();
     const target = commitTarget();
     const review = await Review.open(target, context);
     const partial = until(() => Object.keys(review.explanations.hunks).length > 0);
@@ -300,18 +313,32 @@ describe("Review", () => {
     await review.stop();
     expect(review.steps).toEqual([]);
     expect(calls()).toHaveLength(1); // The guide that was waiting is dropped, too.
-    review.release();
-    await review.stop(); // Does not cancel the release.
+    review.close();
+    await review.stop(); // Does not cancel the closing.
+    await review.explainGap(); // Is dropped.
+    expect(calls()).toHaveLength(1);
     expect(existsSync(calls()[0].cwd)).toBe(false);
 
     const reopened = await Review.open(target, context);
     expect(Object.keys(reopened.explanations.hunks).length).toBeGreaterThan(0);
     expect(reopened.isUnexplained).toBe(true);
+  });
 
-    rmSync(join(temp.directory, "hang"));
-    review.release();
-    await review.explainGap(); // Waits for the release and creates the snapshot again.
+  it("finishes all work before the snapshot is deleted, and creates it again", async () => {
+    const review = await Review.open(commitTarget(), context);
+    review.explainGap();
+    review.createGuide(false);
+    expect(review.isBusy).toBe(true);
+    await review.release();
+    expect(review.isBusy).toBe(false);
     expect(review.isUnexplained).toBe(false);
+    expect(review.guide).toBeDefined();
+    const [{ cwd }] = calls();
+    expect(existsSync(cwd)).toBe(false);
+
+    await review.createGuide(true);
+    expect(calls()).toHaveLength(3);
+    expect(existsSync(cwd)).toBe(true);
   });
 
   it("writes a guide in the same conversation and notices when it is out of date", async () => {
@@ -345,6 +372,113 @@ describe("Review", () => {
   it("reports a missing CLI", async () => {
     settings = { ...settings, agent: { ...settings.agent, path: "/nonexistent/claude" } };
     const review = await Review.open(commitTarget(), context);
-    await expect(review.explainGap()).rejects.toThrow("Is it installed?");
+    await expect(review.explainGap()).rejects.toThrow(/^\w{8} change: .*Is it installed\?$/);
+  });
+});
+
+describe("Reviews", () => {
+  /** Two commits that change the same file. */
+  function commits(): ReviewTarget[] {
+    temp.commit("base", { "a.txt": lines() });
+    return ["x", "y"].map((text) => ({
+      kind: "commit",
+      sha: temp.commit(text, { "a.txt": lines([5, text], [30, text]) }),
+    }));
+  }
+
+  function createReviews() {
+    const states: [target: ReviewTarget, state: Promise<ReviewState>][] = [];
+    const reviews: Reviews = new Reviews((_, onChange) => ({ ...context, onChange }), {
+      onChange: () => onChange(),
+      onStateChange: (target) => states.push([target, reviews.stateOf(temp.repo, target)]),
+    });
+    const open = (target: ReviewTarget) => reviews.open(temp.repo, target);
+    const stateOf = (target: ReviewTarget) => reviews.stateOf(temp.repo, target);
+    return { reviews, states, open, stateOf };
+  }
+
+  it("has one object for each target, and tries again after a failure", async () => {
+    const { open } = createReviews();
+    const [first, second] = commits() as [ReviewTarget, ReviewTarget];
+    const [a, b, c] = await Promise.all([open(first), open({ ...first }), open(second)]);
+    expect(a).toBe(b);
+    expect(a).not.toBe(c);
+
+    const later = { kind: "commit", sha: "1".repeat(40) } as const;
+    await expect(open(later)).rejects.toThrow();
+    await expect(open(later)).rejects.toThrow();
+  });
+
+  it("tells what the agent works on until all of it is done, and what was done earlier", async () => {
+    const { states, open } = createReviews();
+    const [first, second] = commits() as [ReviewTarget, ReviewTarget];
+    const review = await open(first);
+    await Promise.all([review.explainGap(), review.createGuide(false)]);
+    const changes = states.map(async ([target, state]) => [target, await state]);
+    expect(await Promise.all(changes)).toEqual([
+      [first, "busy"],
+      [first, "done"],
+    ]);
+    const { stateOf } = createReviews();
+    expect(await stateOf(first)).toBe("done");
+    expect(await stateOf(second)).toBe("new");
+  });
+
+  it("stops one review without touching another", async () => {
+    const { reviews, open, stateOf } = createReviews();
+    const targets = commits() as [ReviewTarget, ReviewTarget];
+    const [first, second] = await Promise.all([open(targets[0]), open(targets[1])]);
+    hang();
+    const started = until(() =>
+      [first, second].every(({ explanations }) => Object.keys(explanations.hunks).length > 0),
+    );
+    const works = [first.explainGap(), second.explainGap()];
+    await started; // Both at the same time, because nothing limits them.
+    await reviews.stop(temp.repo, targets[0]);
+    expect(await Promise.all(targets.map(stateOf))).toEqual(["new", "busy"]);
+    await reviews.close();
+    await Promise.all(works);
+    expect(await stateOf(targets[1])).toBe("new"); // Some of the notes are missing.
+  });
+
+  it("runs no more agents at the same time than allowed", async () => {
+    limit = 1;
+    const { open } = createReviews();
+    const targets = commits() as [ReviewTarget, ReviewTarget];
+    const [first, second] = await Promise.all([open(targets[0]), open(targets[1])]);
+    const finish = hang();
+    const started = until(() => Object.keys(first.explanations.hunks).length > 0);
+    first.explainGap();
+    const waiting = second.explainGap();
+    await started;
+    expect(second.steps).toEqual(["Waiting for other agents to finish"]);
+
+    await second.stop(); // Leaves the line.
+    await waiting;
+    expect(calls()).toHaveLength(1);
+
+    const again = second.explainGap();
+    finish();
+    await first.stop();
+    await again;
+    expect(calls()).toHaveLength(2);
+    expect(second.isUnexplained).toBe(false);
+  });
+
+  it("starts waiting agents when the limit is raised", async () => {
+    limit = 1;
+    const { reviews, open } = createReviews();
+    const targets = commits() as [ReviewTarget, ReviewTarget];
+    const [first, second] = await Promise.all([open(targets[0]), open(targets[1])]);
+    hang();
+    const started = until(() => Object.keys(first.explanations.hunks).length > 0);
+    first.explainGap();
+    second.explainGap();
+    await started;
+    const startedToo = until(() => Object.keys(second.explanations.hunks).length > 0);
+    limit = 2;
+    context.slots.fill();
+    await startedToo;
+    await reviews.close();
   });
 });

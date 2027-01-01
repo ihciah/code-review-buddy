@@ -28,15 +28,18 @@ hunks   = parse(git diff base head)          # id = hash(path + function + conte
 missing = hunks in scope without a note, or an outdated overview
 if nothing was ever explained: run automatically
 elif missing:                  wait for "Refresh Explanations"
+if guides are automatic and there never was one: write it, too
 
-run: write a source snapshot and hunks.diff into a private directory
+run: wait if as many agents as allowed are running
+     write a source snapshot and hunks.diff into a private directory
      continue the review's session with the agent, or start one
      the agent reads the files itself and returns { overview, notes by hunk id }
      a note can quote the line it starts at; line numbers are derived from that
 ```
 
 - **Refreshing is incremental.** Hunks are identified by content, so a push or a rebase only affects the hunks that really changed. The same conversation continues, which keeps the prompt cache warm.
-- **Sessions are kept apart.** Every review has its own working directory and its own conversation. Questions share it, so they wait while explanations or a guide are being written.
+- **Sessions are kept apart.** Every review has its own working directory and its own conversation. Questions share it, so they wait while explanations or a guide are being written. Different reviews run at the same time.
+- **What is on screen does not matter to the agent.** A review that is no longer shown finishes its work, and then its snapshot is deleted. `Reviews` holds all of them, `ReviewController` the one on screen.
 - **The repository is left alone.** Snapshots are written with a private index. No worktree, branch, ref or `FETCH_HEAD` is created. Pull request commits are fetched as unreferenced objects.
 - **The agent neither draws the guide nor states where notes and callouts belong.** It quotes the code, and every quote is looked up in the reviewed version. A callout of a guide is left out if its quote is not found. A note stays, next to the note before it or at the first changed line.
 

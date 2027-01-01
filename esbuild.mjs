@@ -14,7 +14,7 @@ const contexts = await Promise.all([
   }),
   context({
     ...shared,
-    entryPoints: ["graph", "guide", "agents"].flatMap((page) => [
+    entryPoints: ["graph", "pullRequests", "guide", "agents"].flatMap((page) => [
       { in: `src/webview/${page}/main.ts`, out: page },
       { in: `src/webview/${page}/${page}.css`, out: page },
     ]),

@@ -5,6 +5,7 @@ import { digest, type Scope } from "../core/explanations";
 import type { Guide } from "../core/guide";
 import type { Change } from "../core/model";
 import { AgentSession, type Conversation, type Question } from "./agentSession";
+import type { AgentSlots } from "./agentSlots";
 import { Discussions } from "./discussions";
 import { type AgentAnswer, guidePrompt, questionPrompt, renderHunks } from "./prompt";
 import type { Store } from "./store";
@@ -22,11 +23,15 @@ export interface SubjectContext {
   repo: GitRepo;
   /** Directory that holds the data of all subjects. */
   storage: string;
+  /** Shared by all subjects. */
+  slots: AgentSlots;
   settings(): ReviewSettings;
   /** Reads a file of the repository as it is in the working tree, with unsaved edits. */
   readWorkingTree(path: string): Promise<string>;
   onChange(): void;
 }
+
+export type ContextFactory = (repo: GitRepo, onChange: () => void) => SubjectContext;
 
 export interface SubjectRecord {
   conversation?: Conversation;
@@ -49,17 +54,19 @@ export abstract class Subject<R extends SubjectRecord = SubjectRecord> {
     private readonly store: Store<R>,
     protected record: R,
   ) {
-    const { repo, settings, readWorkingTree, onChange } = context;
+    const { repo, slots, settings, readWorkingTree, onChange } = context;
     this.session = new AgentSession(
       repo,
       store.snapshot,
+      slots,
       () => settings().agent,
       onChange,
       record.conversation,
     );
     record.discussions ??= [];
     this.discussions = new Discussions(record.discussions, {
-      ...{ session: this.session, onChange },
+      onChange,
+      enqueue: (work) => this.enqueue(work),
       read: async ({ version, path }, revisions) =>
         version === "disk" ? readWorkingTree(path) : `${await repo.read(revisions[version], path)}`,
       answer: (discussion, options) => {
@@ -95,9 +102,14 @@ export abstract class Subject<R extends SubjectRecord = SubjectRecord> {
     return this.session.steps;
   }
 
+  /** Whether the agent is working on this or has work that waits. */
+  get isBusy(): boolean {
+    return this.session.isBusy;
+  }
+
   /** Writes the guide unless it is current, or in any case if asked to do it `again`. */
   createGuide(again: boolean): Promise<void> {
-    return this.session.enqueue(async () => {
+    return this.enqueue(async () => {
       if (again || !this.isGuideCurrent) await this.writeGuide();
     });
   }
@@ -106,9 +118,23 @@ export abstract class Subject<R extends SubjectRecord = SubjectRecord> {
     return this.session.stop();
   }
 
-  /** Stops the agent and deletes temporary files until the subject is used again. */
+  /** Lets the agent finish, then deletes temporary files until the subject is used again. */
   release(): Promise<void> {
     return this.session.release();
+  }
+
+  /** Stops the agent for good and deletes temporary files. */
+  close(): Promise<void> {
+    return this.session.close();
+  }
+
+  /** A failure tells what it is about, because the user may look at something else by then. */
+  protected async enqueue(work: () => Promise<void>): Promise<void> {
+    try {
+      await this.session.enqueue(work);
+    } catch (cause) {
+      throw new Error(`${this.change.title}: ${(cause as Error).message}`, { cause });
+    }
   }
 
   protected async save(): Promise<void> {

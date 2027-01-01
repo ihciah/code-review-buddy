@@ -51,6 +51,7 @@ _图中的演示提交给支付加上了重试。讲解指出：每次重试都�
 
 ### 🔎 其他
 
+- **不用守着等**：可以接连打开多个 commit 或 pull request，agent 会在后台继续。每一项前面的圆圈表示状态：灰色是还没讲解过，转圈是正在进行，绿色加对号是已经完成。
 - **任意 commit 和 pull request**：浏览提交图，按提交信息、作者或哈希搜索，或者按编号打开 pull request。输入 stack 的编号，或其中任意一个 pull request 的编号，都能找到整个 [stack](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests-apis-and-webhooks)。
 - **原生 diff**：沿用你的主题、字体和快捷键。点 **Open File** 进入磁盘上的文件，可以跳转定义和编辑。
 - **隐藏测试**：一键隐藏测试代码，包括写在源文件里的测试，例如 Rust 的 `#[cfg(test)]` 模块。哪些算测试可以在设置里调整。
@@ -64,7 +65,7 @@ _图中的演示提交给支付加上了重试。讲解指出：每次重试都�
 3. 如果用的不是 Claude Code，运行 **Code Review Buddy: Configure Agent** 选择你的 agent。页面会列出检测到的 agent；没检测到或检测到的不是你想用的，可以自己填写路径。
 4. 点击活动栏里的笑脸气泡图标，选择一个 commit 或 pull request。
 
-第一次打开某个变更时，agent 会自动开始讲解，消耗的是你自己的套餐或 API 额度。想节省用量，可以在同一页面换成更小的模型，或者把 `reviewBuddy.explain.scope` 设为 `overview`，需要时再右键某处改动选择 **Explain This Change**。
+第一次打开某个变更时，agent 会自动开始讲解，切到别的变更也会继续完成。想中途停止，点列表里转动的圆圈即可。消耗的是你自己的套餐或 API 额度。想节省用量，可以在同一页面换成更小的模型，或者把 `reviewBuddy.explain.scope` 设为 `overview`，需要时再右键某处改动选择 **Explain This Change**。
 
 ## 安全吗
 
@@ -107,10 +108,12 @@ _图中的演示提交给支付加上了重试。讲解指出：每次重试都�
 | `reviewBuddy.explain.language`    | 跟随 VS Code   | Agent 输出的语言                                                  |
 | `reviewBuddy.explain.prompt`      | 见设置页       | 总览和讲解的要求                                                  |
 | `reviewBuddy.guide.prompt`        | 见设置页       | 导览的要求                                                        |
+| `reviewBuddy.guide.automatic`     | 关闭           | 打开还没有导览的变更时，自动写一份导览                            |
 | `reviewBuddy.question.prompt`     | 见设置页       | 回答的要求                                                        |
 | `reviewBuddy.tests.patterns`      | 常见约定       | 测试文件的 glob 规则                                              |
 | `reviewBuddy.tests.inline`        | Rust、Zig、C++ | 其他文件里的测试代码以什么开头，按 glob 配置                      |
 | `reviewBuddy.agent.kind`          | `claude`       | `claude`、`codex`、`antigravity`、`zcode` 或 `pi`                 |
+| `reviewBuddy.agent.maxParallel`   | `0`（不限制）  | 最多同时运行几个 agent，其余排队等待                              |
 | `reviewBuddy.agent.<kind>.path`   | 自动查找       | 该 agent 的可执行文件，留空则在 `PATH` 和 `~/.local/bin` 中查找   |
 | `reviewBuddy.agent.<kind>.model`  | CLI 默认值     | 模型，例如 `sonnet`。ZCode 使用 ZCode 里选定的模型                |
 | `reviewBuddy.agent.<kind>.effort` | CLI 默认值     | effort 级别，例如 `medium`。ZCode 不支持                          |

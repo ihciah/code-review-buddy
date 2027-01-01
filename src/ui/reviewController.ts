@@ -1,12 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
 import * as vscode from "vscode";
 import type { GitRepo } from "../adapters/git";
-import { GitHub } from "../adapters/github";
 import { isEmpty } from "../core/explanations";
 import type { Change, FileChange, ReviewTarget } from "../core/model";
 import { placeNotes } from "../core/notes";
 import { isAboutTests, TestCode } from "../core/testCode";
-import { Review } from "../review/review";
+import type { Review } from "../review/review";
+import type { Reviews } from "../review/reviews";
 import type { ChangesView, ListedFile } from "./changesView";
 import { DiffEditors } from "./diffEditors";
 import type { DiscussionsView } from "./discussionsView";
@@ -14,8 +14,7 @@ import type { GeneratedDocuments } from "./documents";
 import { reportErrors } from "./errors";
 import type { GuideController } from "./guideController";
 import type { NoteItem, NotesView } from "./notesView";
-import { testSettings } from "./settings";
-import { subjectContext } from "./subjectContext";
+import { isGuideAutomatic, testSettings } from "./settings";
 
 const HIDE_TESTS_KEY = "tests.hidden";
 const OVERVIEW = "Overview";
@@ -41,12 +40,10 @@ export class ReviewController {
   private active: ActiveReview | undefined;
   /** Identifies the latest call of `open`. Only that one takes effect. */
   private requested: symbol | undefined;
-  /** Everything reviewed so far. A second object for one target would compete for its files. */
-  private readonly reviews = new Map<string, Review>();
 
   constructor(
     private readonly context: vscode.ExtensionContext,
-    private readonly storage: string,
+    private readonly reviews: Reviews,
     private readonly views: ReviewViews,
   ) {
     this.render();
@@ -55,26 +52,24 @@ export class ReviewController {
   async open(repo: GitRepo, target: ReviewTarget): Promise<void> {
     const request = Symbol("open");
     this.requested = request;
-    const key = JSON.stringify([repo.root, target]);
-    const known = this.reviews.get(key);
-    const next = await withProgress(async () => {
-      await known?.update();
-      return this.prepare(known ?? (await this.load(repo, target)));
-    });
-    if (this.requested !== request) return; // The user already picked something else.
+    const review = await withProgress(() => this.reviews.open(repo, target));
+    if (this.active?.review !== review) reportErrors(this.begin(review));
+    const next = await withProgress(() => this.prepare(review));
+    // The user already picked something else, but the agent finishes what it began.
+    if (this.requested !== request) return review.release();
 
-    const { review } = next;
     const previous = this.active?.review;
-    this.reviews.set(key, review);
     this.active = next;
     this.render();
     if (previous && previous !== review) reportErrors(previous.release());
 
     await this.views.guide.show(review);
-    if (this.active?.review !== review) return;
-    await this.openEditors();
-    const isNew = previous !== review;
-    if (isNew && this.active?.review === review && review.isUnexplained) await this.explain(review);
+    if (this.active?.review === review) await this.openEditors();
+  }
+
+  /** To be called when anything about a review changed, whether it is on screen or not. */
+  follow(review: Review): void {
+    if (this.active?.review === review) this.render();
   }
 
   /** Shows new pushes, but leaves it to the user whether the agent explains them. */
@@ -89,7 +84,7 @@ export class ReviewController {
     if (!review) return;
     await withProgress(() => this.update(review));
     if (this.active?.review !== review) return;
-    await (again ? withProgress(() => review.regenerate()) : this.explain(review));
+    await (again ? review.regenerate() : review.explainGap());
   }
 
   /** Follows new pushes, then writes the guide on screen unless it is current, or in any case. */
@@ -110,7 +105,7 @@ export class ReviewController {
   async close(): Promise<void> {
     this.requested = undefined;
     this.active = undefined;
-    await Promise.allSettled([...this.reviews.values()].map((review) => review.release()));
+    await this.reviews.close();
   }
 
   async guideThroughChange(): Promise<void> {
@@ -150,7 +145,7 @@ export class ReviewController {
     if (!editor || !active) return;
     const hunk = active.editors.hunkAt(editor.document.uri, editor.selection.active.line);
     if (!hunk) throw new Error("Place the cursor on a change to explain it.");
-    await withProgress(() => active.review.explainHunk(hunk));
+    await active.review.explainHunk(hunk);
   }
 
   async setTestsHidden(hidden: boolean): Promise<void> {
@@ -181,9 +176,16 @@ export class ReviewController {
     );
   }
 
-  private load(repo: GitRepo, target: ReviewTarget): Promise<Review> {
-    const context = subjectContext(repo, this.storage, () => this.render());
-    return Review.open(target, { ...context, github: new GitHub(repo) });
+  /**
+   * Has the agent do what it never did for a review. It goes on even if the user picks something
+   * else. Whatever gets out of date later is left to the user.
+   */
+  private async begin(review: Review): Promise<void> {
+    if (review.isBusy) return;
+    await Promise.all([
+      review.isUnexplained && review.explainGap(),
+      isGuideAutomatic() && !review.guide && this.views.guide.write(review),
+    ]);
   }
 
   /**
@@ -206,10 +208,6 @@ export class ReviewController {
     if (active?.review !== review || isSameRevision(active.editors.change, review.change)) return;
     await this.openChanges();
     await this.views.guide.showAgain(review);
-  }
-
-  private explain(review: Review): Promise<void> {
-    return withProgress(() => review.explainGap());
   }
 
   private async openEditors(): Promise<void> {

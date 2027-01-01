@@ -31,6 +31,15 @@ export function reviewSettings(): ReviewSettings {
   };
 }
 
+/** How many agents may run at the same time. Zero means that there is no limit. */
+export function maxAgents(): number {
+  return read("agent.maxParallel");
+}
+
+export function isGuideAutomatic(): boolean {
+  return read("guide.automatic");
+}
+
 export function agentKind(): AgentKind {
   return read("agent.kind");
 }

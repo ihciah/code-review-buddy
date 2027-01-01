@@ -1,4 +1,4 @@
-export type Role = "core" | "supporting" | "plumbing" | "contract" | "test";
+import type { Role } from "./roles";
 
 /** An explanation attached to a piece of code. */
 export interface Callout {

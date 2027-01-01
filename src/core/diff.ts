@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { FileChange, FileStatus, Hunk, LineRange } from "./model";
 
-type RawEntry = Pick<FileChange, "path" | "oldPath" | "status" | "mode" | "blob">;
+type RawEntry = Pick<FileChange, "path" | "oldPath" | "status" | "mode" | "blob" | "oldBlob">;
 
 const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
 
@@ -32,16 +32,33 @@ export interface LineChanges {
 
 export function lineChanges(hunks: Hunk[]): LineChanges {
   const changes: LineChanges = { added: [], removed: [] };
-  for (const { oldRange, newRange, lines } of hunks) {
-    let [oldLine, line] = [firstLine(oldRange), firstLine(newRange)];
-    for (const text of lines) {
-      if (text.startsWith("+")) changes.added.push(line++);
-      else if (text.startsWith("-"))
-        changes.removed.push({ before: line, oldLine: oldLine++, text: text.slice(1) });
-      else if (text.startsWith(" ")) [oldLine, line] = [oldLine + 1, line + 1];
-    }
+  for (const { version, base, head, text } of changedLines(hunks)) {
+    if (version === "head") changes.added.push(head);
+    else changes.removed.push({ before: head, oldLine: base, text });
   }
   return changes;
+}
+
+export interface ChangedLine {
+  /** The version that has this line. */
+  version: "base" | "head";
+  /** Where it is in both versions, or would be. 0-based. */
+  base: number;
+  head: number;
+  text: string;
+}
+
+/** All added and deleted lines, from top to bottom. */
+export function* changedLines(hunks: Hunk[]): Generator<ChangedLine, void, void> {
+  for (const { oldRange, newRange, lines } of hunks) {
+    let [base, head] = [firstLine(oldRange), firstLine(newRange)];
+    for (const line of lines) {
+      const text = line.slice(1);
+      if (line.startsWith("+")) yield { version: "head", base, head: head++, text };
+      else if (line.startsWith("-")) yield { version: "base", base: base++, head, text };
+      else if (line.startsWith(" ")) [base, head] = [base + 1, head + 1];
+    }
+  }
 }
 
 /** The 0-based start. With an empty range git reports the line before the change instead of the first line. */
@@ -53,11 +70,11 @@ function parseRaw(raw: string): RawEntry[] {
   const fields = raw.split("\0");
   const entries: RawEntry[] = [];
   for (let i = 0; fields[i]?.startsWith(":"); ) {
-    const [, mode = "", , blob = "", score] = fields[i++]?.split(" ") ?? [];
+    const [, mode = "", oldBlob = "", blob = "", score] = fields[i++]?.split(" ") ?? [];
     const status = score?.[0] as FileStatus;
     const oldPath = fields[i++] ?? "";
     const path = status === "R" || status === "C" ? (fields[i++] ?? "") : oldPath;
-    entries.push({ status, oldPath, path, mode, blob });
+    entries.push({ status, oldPath, path, mode, blob, oldBlob });
   }
   return entries;
 }

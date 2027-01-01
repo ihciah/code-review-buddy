@@ -36,12 +36,12 @@ const guide = {
 };
 const explanation = {
   ...(prompt.includes("Write the overview.") ? { overview: "What it does" } : {}),
-  headings: { change: "Changed", motivation: "Why", concern: "Danger" },
+  headings: { change: "Changed", motivation: "Why", concern: "Danger", core: "Heart" },
   hunks: hunks.map((id) => ({
     id,
     important: true,
     test: false,
-    notes: [{ title: id, change: "It counts.", risk: "low" }],
+    notes: [{ title: id, change: "It counts.", risk: "low", role: "core" }],
   })),
 };
 const answer = prompt.includes("Create a guide")

@@ -1,4 +1,5 @@
-import type { PlacedCallout, Role } from "../../core/guide";
+import type { PlacedCallout } from "../../core/guide";
+import type { Role } from "../../core/roles";
 import { create, prose } from "../dom";
 import { fitScale, type Rect, type Size } from "./geometry";
 import { LEVELS, type Level } from "./levels";

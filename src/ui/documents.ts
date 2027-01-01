@@ -1,13 +1,19 @@
 import { join } from "node:path";
 import * as vscode from "vscode";
+import { type Replacement, replaceLines } from "../core/replacements";
 import type { Repositories } from "./repositories";
 
 const REVISION_SCHEME = "review-buddy";
 const GENERATED_SCHEME = "review-buddy-generated";
 
 /** A file as it was at a revision, or an empty document when `revision` is undefined. */
-export function revisionUri(root: string, revision: string | undefined, path: string): vscode.Uri {
-  const query = JSON.stringify({ root, revision, path });
+export function revisionUri(
+  root: string,
+  revision: string | undefined,
+  path: string,
+  overlay?: Overlay,
+): vscode.Uri {
+  const query = JSON.stringify({ root, revision, path, overlay });
   // The path matches the file on disk, so diff editors do not mistake the file for a renamed one.
   const { path: location } = vscode.Uri.joinPath(vscode.Uri.file(root), path);
   return vscode.Uri.from({ scheme: REVISION_SCHEME, path: location, query });
@@ -17,6 +23,14 @@ export interface RevisionFile {
   root: string;
   revision?: string;
   path: string;
+  overlay?: Overlay;
+}
+
+/** Lines that come from another version of the file, which is empty without a revision. */
+export interface Overlay {
+  revision?: string;
+  path: string;
+  replacements: Replacement[];
 }
 
 /** The file a document of `revisionUri` shows. Undefined for all other documents. */
@@ -55,8 +69,16 @@ export class RevisionFiles implements vscode.FileSystemProvider {
   async readFile(uri: vscode.Uri): Promise<Uint8Array> {
     const file = parseRevisionUri(uri);
     if (!file) throw vscode.FileSystemError.FileNotFound(uri);
-    const { root, revision, path } = file;
-    return revision ? this.repositories.at(root).read(revision, path) : new Uint8Array();
+    const { root, revision, path, overlay } = file;
+    const repo = this.repositories.at(root);
+    const read = (file: Pick<RevisionFile, "revision" | "path">) =>
+      file.revision ? repo.read(file.revision, file.path) : Buffer.alloc(0);
+    const content = await read({ revision, path });
+    if (!overlay) return content;
+    const other = await read(overlay);
+    // As bytes, because files can have any encoding.
+    const [own, taken] = [content.toString("latin1"), other.toString("latin1")];
+    return Buffer.from(replaceLines(own, taken, overlay.replacements), "latin1");
   }
 
   watch(): vscode.Disposable {

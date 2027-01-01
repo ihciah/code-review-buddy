@@ -1,21 +1,29 @@
 import { join, relative } from "node:path";
 import * as vscode from "vscode";
 import type { Discussion, Exchange, Passage } from "../core/discussions";
+import { fromReplaced, mapSpan, type Replacement, toReplaced } from "../core/replacements";
 import type { State } from "../review/discussions";
 import type { Subject } from "../review/subject";
 import { parseRevisionUri, revisionUri } from "./documents";
 import { type ThreadComment, type ThreadItem, Threads } from "./threads";
 
-/** A discussion and the subject it belongs to. */
-interface Entry {
+/** Finds the document that shows the base version of a file. */
+export type BaseDocument = (path: string) => vscode.Uri;
+
+interface Shown {
   subject: Subject;
+  baseDocument: BaseDocument;
+}
+
+/** A discussion and what it belongs to. */
+interface Entry extends Shown {
   discussion: Discussion;
 }
 
 /** Lets the reviewer ask about code in editors. The answers appear below it. */
 export class DiscussionsView implements vscode.Disposable {
   private readonly threads = new Threads("reviewBuddy.discussions", "Code Review Buddy Questions");
-  private readonly subjects: Partial<Record<"review" | "guide", Subject>> = {};
+  private readonly shown: Partial<Record<"review" | "guide", Shown>> = {};
 
   constructor() {
     this.threads.controller.options = { placeHolder: "Ask about this code" };
@@ -26,9 +34,13 @@ export class DiscussionsView implements vscode.Disposable {
   }
 
   /** Shows the discussions of a subject, in place of the one before it. */
-  show(owner: "review" | "guide", subject: Subject | undefined): void {
-    this.subjects[owner] = subject;
-    this.threads.show(this.entries().map(toThread));
+  show(owner: "review" | "guide", subject: Subject | undefined, baseDocument?: BaseDocument): void {
+    this.shown[owner] = subject && {
+      subject,
+      baseDocument:
+        baseDocument ?? ((path) => revisionUri(subject.repo.root, subject.change.base, path)),
+    };
+    this.threads.show(this.entries().flatMap(toThread));
   }
 
   /** Asks about the selection, or the line of the cursor. */
@@ -75,26 +87,29 @@ export class DiscussionsView implements vscode.Disposable {
   ): Promise<void> {
     if (!question?.trim()) return;
     const { subject, place } = this.find(document.uri);
-    await subject.discussions.start({ ...place, ...readLines(document, range) }, question.trim());
+    const passage = { ...place, ...readLines(document, range) };
+    await subject.discussions.start(toBase(passage, replacementsOf(document.uri)), question.trim());
   }
 
   /** Finds what the document in the active editor belongs to. */
   private find(uri: vscode.Uri): { subject: Subject; place: Place } {
-    const { review, guide } = this.subjects;
+    const { review, guide } = this.shown;
     // Both can contain the document. Guides show code in plain editors, reviews show differences.
     const isPlain =
       vscode.window.tabGroups.activeTabGroup.activeTab?.input instanceof vscode.TabInputText;
-    for (const subject of isPlain ? [guide, review] : [review, guide]) {
-      const place = subject && placeOf(uri, subject);
-      if (place) return { subject, place };
+    for (const shown of isPlain ? [guide, review] : [review, guide]) {
+      const place = shown && placeOf(uri, shown.subject);
+      if (place) return { subject: shown.subject, place };
     }
     throw new Error("Open the commit, pull request or guide that this code belongs to first.");
   }
 
   private entries(): Entry[] {
-    const subjects = new Set(Object.values(this.subjects).filter((subject) => subject));
-    return [...subjects].flatMap((subject) =>
-      subject.discussions.visible.map((discussion) => ({ subject, discussion })),
+    const { review, guide } = this.shown;
+    // The guide of the review has the same discussions.
+    const shown = [review, guide?.subject === review?.subject ? undefined : guide];
+    return shown.flatMap((one) =>
+      one ? one.subject.discussions.visible.map((discussion) => ({ ...one, discussion })) : [],
     );
   }
 
@@ -117,10 +132,21 @@ function placeOf(uri: vscode.Uri, { repo, change }: Subject): Place | undefined 
   return revision === change.base ? { version: "base", path } : undefined;
 }
 
-function uriOf({ version, path }: Place, { repo, change }: Subject): vscode.Uri {
-  return version === "disk"
-    ? vscode.Uri.file(join(repo.root, path))
-    : revisionUri(repo.root, change[version], path);
+function uriOf({ version, path }: Place, { subject, baseDocument }: Shown): vscode.Uri {
+  const { repo, change } = subject;
+  if (version === "disk") return vscode.Uri.file(join(repo.root, path));
+  return version === "base" ? baseDocument(path) : revisionUri(repo.root, change.head, path);
+}
+
+/** What hides code in a document of the base version. */
+function replacementsOf(uri: vscode.Uri): Replacement[] {
+  return parseRevisionUri(uri)?.overlay?.replacements ?? [];
+}
+
+function toBase(passage: Passage, replacements: Replacement[]): Passage {
+  const span = mapSpan(passage, (line) => fromReplaced(line, replacements));
+  if (!span) throw new Error("Test code is hidden here. Show it to ask about this code.");
+  return { ...passage, ...span };
 }
 
 function readLines(document: vscode.TextDocument, { start, end }: vscode.Range) {
@@ -132,19 +158,26 @@ function readLines(document: vscode.TextDocument, { start, end }: vscode.Range) 
   return { line: start.line, endLine, text: lines.join("\n"), selection: selected || undefined };
 }
 
-function toThread({ subject, discussion }: Entry): ThreadItem {
+/** Returns nothing if some of the code is hidden. */
+function toThread({ discussion, ...shown }: Entry): ThreadItem[] {
+  const { subject } = shown;
   const { id, passage, exchanges } = discussion;
   const { line, endLine } = passage;
+  const uri = uriOf(passage, shown);
+  const range = mapSpan(passage, (at) => toReplaced(at, replacementsOf(uri)));
+  if (!range) return [];
   const state = subject.discussions.stateOf(discussion);
   const lines = line === endLine ? `line ${line + 1}` : `lines ${line + 1}–${endLine + 1}`;
-  return {
-    ...{ key: id, uri: uriOf(passage, subject), range: passage, expanded: true },
-    label: `Question about ${lines}`,
-    comments: exchanges.flatMap((exchange, i) =>
-      toComments(exchange, i === exchanges.length - 1 ? state : "done"),
-    ),
-    ...{ canReply: state === "done", state },
-  };
+  return [
+    {
+      ...{ key: id, uri, range, expanded: true },
+      label: `Question about ${lines}`,
+      comments: exchanges.flatMap((exchange, i) =>
+        toComments(exchange, i === exchanges.length - 1 ? state : "done"),
+      ),
+      ...{ canReply: state === "done", state },
+    },
+  ];
 }
 
 const PROGRESS: Record<State, string> = {

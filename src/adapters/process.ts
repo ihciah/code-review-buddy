@@ -6,6 +6,8 @@ const execFileAsync = promisify(execFile);
 export interface RunOptions {
   cwd: string;
   env?: NodeJS.ProcessEnv;
+  /** What the command reads from its stdin. */
+  input?: string;
 }
 
 /** Runs a command to completion and returns its stdout. Rejects with stderr as the message. */
@@ -16,15 +18,17 @@ export async function run(command: string, args: string[], options: RunOptions):
 export async function runBytes(
   command: string,
   args: string[],
-  { cwd, env }: RunOptions,
+  { cwd, env, input }: RunOptions,
 ): Promise<Buffer> {
   try {
-    const { stdout } = await execFileAsync(command, args, {
+    const running = execFileAsync(command, args, {
       ...{ cwd, env: { ...process.env, ...env } },
       encoding: "buffer",
       maxBuffer: Number.POSITIVE_INFINITY,
     });
-    return stdout;
+    // Whether the command read everything shows in how it exits.
+    if (input !== undefined) running.child.stdin?.on("error", () => {}).end(input);
+    return (await running).stdout;
   } catch (error) {
     throw describeFailure(command, error as Failure);
   }

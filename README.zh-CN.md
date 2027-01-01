@@ -31,7 +31,7 @@ _图中的演示提交给支付加上了重试。讲解指出：每次重试都�
 
 讲解显示在对应代码的下方，说明改了什么，并在必要时说明为什么改、可能出什么问题。另有一份总览解释整个变更。
 
-每段讲解都标有风险等级：🔴 高、🟡 中、🔵 低。颜色会显示在代码左侧，高和中还会标在滚动条上，一眼就知道该先看哪里。
+每段讲解都标有风险等级：🔴 高、🟡 中、🔵 低。颜色会显示在代码左侧，高和中还会标在滚动条上，一眼就知道该先看哪里。风险旁边还会标出这段代码的类别：🟩 核心、🟪 支撑、⬜ 胶水代码、🟦 接口契约、🟥 测试。
 
 ### 🗺️ 带你走一遍代码
 
@@ -51,10 +51,10 @@ _图中的演示提交给支付加上了重试。讲解指出：每次重试都�
 
 ### 🔎 其他
 
-- **任意 commit 和 pull request**：浏览提交图，按提交信息、作者或哈希搜索，或者按编号打开 pull request。
+- **任意 commit 和 pull request**：浏览提交图，按提交信息、作者或哈希搜索，或者按编号打开 pull request。输入 stack 的编号，或其中任意一个 pull request 的编号，都能找到整个 [stack](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests-apis-and-webhooks)。
 - **原生 diff**：沿用你的主题、字体和快捷键。点 **Open File** 进入磁盘上的文件，可以跳转定义和编辑。
-- **隐藏测试**：一键隐藏测试代码。
-- **只讲解新内容**：推送新提交或 rebase 之后，只有真正变化的部分需要重新讲解。
+- **隐藏测试**：一键隐藏测试代码，包括写在源文件里的测试，例如 Rust 的 `#[cfg(test)]` 模块。哪些算测试可以在设置里调整。
+- **只讲解新内容**：推送新提交或 rebase 之后，只有真正变化的部分需要重新讲解。刷新 pull request 列表即可跟进新的推送，刷新按钮会显示讲解和导览是否已是最新。
 - **使用你的语言**：讲解默认跟随 VS Code 的显示语言，也可以单独设置。
 
 ## 开始使用
@@ -101,18 +101,19 @@ _图中的演示提交给支付加上了重试。讲解指出：每次重试都�
 
 ## 设置
 
-| 设置项                            | 默认值       | 含义                                                              |
-| --------------------------------- | ------------ | ----------------------------------------------------------------- |
-| `reviewBuddy.explain.scope`       | `important`  | `important`、`all`（全部）或 `overview`（只写总览，讲解按需生成） |
-| `reviewBuddy.explain.language`    | 跟随 VS Code | Agent 输出的语言                                                  |
-| `reviewBuddy.explain.prompt`      | 见设置页     | 总览和讲解的要求                                                  |
-| `reviewBuddy.guide.prompt`        | 见设置页     | 导览的要求                                                        |
-| `reviewBuddy.question.prompt`     | 见设置页     | 回答的要求                                                        |
-| `reviewBuddy.tests.patterns`      | 常见约定     | 测试文件的 glob 规则                                              |
-| `reviewBuddy.agent.kind`          | `claude`     | `claude`、`codex`、`antigravity`、`zcode` 或 `pi`                 |
-| `reviewBuddy.agent.<kind>.path`   | 自动查找     | 该 agent 的可执行文件，留空则在 `PATH` 和 `~/.local/bin` 中查找   |
-| `reviewBuddy.agent.<kind>.model`  | CLI 默认值   | 模型，例如 `sonnet`。ZCode 使用 ZCode 里选定的模型                |
-| `reviewBuddy.agent.<kind>.effort` | CLI 默认值   | effort 级别，例如 `medium`。ZCode 不支持                          |
+| 设置项                            | 默认值         | 含义                                                              |
+| --------------------------------- | -------------- | ----------------------------------------------------------------- |
+| `reviewBuddy.explain.scope`       | `important`    | `important`、`all`（全部）或 `overview`（只写总览，讲解按需生成） |
+| `reviewBuddy.explain.language`    | 跟随 VS Code   | Agent 输出的语言                                                  |
+| `reviewBuddy.explain.prompt`      | 见设置页       | 总览和讲解的要求                                                  |
+| `reviewBuddy.guide.prompt`        | 见设置页       | 导览的要求                                                        |
+| `reviewBuddy.question.prompt`     | 见设置页       | 回答的要求                                                        |
+| `reviewBuddy.tests.patterns`      | 常见约定       | 测试文件的 glob 规则                                              |
+| `reviewBuddy.tests.inline`        | Rust、Zig、C++ | 其他文件里的测试代码以什么开头，按 glob 配置                      |
+| `reviewBuddy.agent.kind`          | `claude`       | `claude`、`codex`、`antigravity`、`zcode` 或 `pi`                 |
+| `reviewBuddy.agent.<kind>.path`   | 自动查找       | 该 agent 的可执行文件，留空则在 `PATH` 和 `~/.local/bin` 中查找   |
+| `reviewBuddy.agent.<kind>.model`  | CLI 默认值     | 模型，例如 `sonnet`。ZCode 使用 ZCode 里选定的模型                |
+| `reviewBuddy.agent.<kind>.effort` | CLI 默认值     | effort 级别，例如 `medium`。ZCode 不支持                          |
 
 **Code Review Buddy: Configure Agent** 在一个页面里集中显示各 agent 的设置。
 

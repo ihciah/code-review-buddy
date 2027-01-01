@@ -70,7 +70,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     filterBranches: () => graph.filterBranches(),
     reloadGraph: () => graph.reload(),
     searchPullRequests: () => pullRequests.search(),
-    reloadPullRequests: () => pullRequests.reload(),
+    reloadPullRequests: () => {
+      pullRequests.reload();
+      return reviews.followPushes();
+    },
     loadMorePullRequests: () => pullRequests.loadMore(),
     openPullRequest: async (number?: number) => {
       const chosen = number ?? (await askPullRequestNumber());
@@ -82,9 +85,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     showOverview: () => reviews.showOverview(),
     hideTests: () => reviews.setTestsHidden(true),
     showTests: () => reviews.setTestsHidden(false),
-    refresh: () => reviews.refresh(),
+    refresh: () => reviews.refresh(false),
     stop: () => reviews.stop(),
-    regenerate: () => reviews.regenerate(),
+    regenerate: () => reviews.refresh(true),
+    regenerateCurrent: () => reviews.refresh(true),
     explainChange: () => reviews.explainChange(),
     togglePart: (key: string, part: Part) => notes.togglePart(key, part),
     askAboutCode: () => discussions.askAboutSelection(),
@@ -93,8 +97,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     deleteDiscussion: (thread: vscode.CommentThread) => discussions.remove(thread),
     guideThroughChange: () => reviews.guideThroughChange(),
     askQuestion: () => guide.ask(requireRepository()),
-    refreshGuide: () => reviews.refreshGuide(),
-    recreateGuide: () => guide.recreate(),
+    refreshGuide: () => reviews.refreshGuide(false),
+    recreateGuide: () => reviews.refreshGuide(true),
+    recreateCurrentGuide: () => reviews.refreshGuide(true),
     stopGuide: () => guide.stop(),
     openCanvas: (callout?: string) => guide.openCanvas(callout),
     openCode: (path: string, line: number) => guide.openCode(path, line),
@@ -109,7 +114,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   subscriptions.push(
     ...[notes, callouts, discussions, documents.register()],
     onDidChangeSettings(() => {
-      reviews.render();
+      reportErrors(reviews.applySettings());
       agentPage.render();
     }),
     vscode.window.registerWebviewViewProvider("reviewBuddy.graph", graph, {

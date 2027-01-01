@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 import * as vscode from "vscode";
-import type { PlacedCallout, PlacedGuide, Role } from "../core/guide";
+import type { PlacedCallout, PlacedGuide } from "../core/guide";
+import type { Role } from "../core/roles";
 import type { TreeNode } from "./agentTree";
 
 /** Takes a path and a 0-based line. */

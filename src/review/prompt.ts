@@ -2,7 +2,8 @@ import type { Discussion, Version } from "../core/discussions";
 import type { Answer, Gap, Scope } from "../core/explanations";
 import type { Guide } from "../core/guide";
 import type { Change, FileChange, ReviewTarget } from "../core/model";
-import { PARTS, RISKS } from "../core/notes";
+import { RISKS, WORDS } from "../core/notes";
+import { ROLES } from "../core/roles";
 
 /** File in the agent's working directory that lists the hunks a message is about. */
 export const HUNKS_FILE = "hunks.diff";
@@ -24,6 +25,13 @@ const list = (description: string, properties: Record<string, object>, required:
   ...{ type: "array", description },
   items: { type: "object", properties, required },
 });
+
+const ROLE_SCHEMA = {
+  type: "string",
+  enum: ROLES,
+  description:
+    "core does what the change or the guide is about; supporting changes how that runs; plumbing passes things along; contract defines types, schemas or APIs; test pins the behavior.",
+};
 
 const GUIDE_SCHEMA = {
   type: "object",
@@ -58,12 +66,7 @@ const GUIDE_SCHEMA = {
         until: text(
           "The last line, copied verbatim, if the callout is about a block that is longer than the quote. The first occurrence after the quote counts, so choose a distinctive line.",
         ),
-        role: {
-          type: "string",
-          enum: ["core", "supporting", "plumbing", "contract", "test"],
-          description:
-            "core does what the guide is about; supporting changes how that runs; plumbing passes things along; contract defines types, schemas or APIs; test pins the behavior.",
-        },
+        role: ROLE_SCHEMA,
         gotcha: {
           type: "boolean",
           description: "It behaves differently from what a reader would assume.",
@@ -100,13 +103,11 @@ export const ANSWER_SCHEMA = {
     headings: {
       type: "object",
       description:
-        "Together with notes: the headings of their fields, in the language of the notes.",
-      properties: {
-        change: text('The word for "Change".'),
-        motivation: text('The word for "Motivation".'),
-        concern: text('The word for "Risk".'),
-      },
-      required: PARTS,
+        "Together with notes: the words that label their fields, risks and roles, in the language of the notes.",
+      properties: Object.fromEntries(
+        Object.entries(WORDS).map(([name, word]) => [name, text(`The word for "${word}".`)]),
+      ),
+      required: Object.keys(WORDS),
     },
     hunks: list(
       `One entry for every hunk in ${HUNKS_FILE}, in the same order.`,
@@ -127,9 +128,10 @@ export const ANSWER_SCHEMA = {
             change: content("What the code does now and what is different. Markdown."),
             motivation: text("Why it was done. Only if that is not obvious. Markdown."),
             risk: { type: "string", enum: RISKS, description: "How much can go wrong." },
+            role: ROLE_SCHEMA,
             concern: text("What could go wrong. Only if the risk is medium or high. Markdown."),
           },
-          ["title", "change", "risk"],
+          ["title", "change", "risk", "role"],
         ),
       },
       ["id", "important", "test"],

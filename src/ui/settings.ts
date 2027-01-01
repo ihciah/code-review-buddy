@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import type { AgentOption, AgentOptions } from "../adapters/agents/agent";
 import { AGENTS, type AgentKind } from "../adapters/agents/registry";
 import type { Scope } from "../core/explanations";
+import type { TestSettings } from "../core/testCode";
 import type { ReviewSettings } from "../review/subject";
 
 const SECTION = "reviewBuddy";
@@ -54,8 +55,8 @@ export async function setAgentOption(
   await write(`agent.${kind}.${option}`, value || undefined);
 }
 
-export function testPatterns(): string[] {
-  return read("tests.patterns");
+export function testSettings(): TestSettings {
+  return { files: read("tests.patterns"), inline: read("tests.inline") };
 }
 
 export function editPrompt(): Thenable<unknown> {

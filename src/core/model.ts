@@ -35,6 +35,8 @@ export interface FileChange {
   /** Git file mode and object id of the new version. */
   mode: string;
   blob: string;
+  /** Object id of the old version. All zeros if there is none. */
+  oldBlob: string;
   hunks: Hunk[];
 }
 

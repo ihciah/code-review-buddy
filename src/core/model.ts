@@ -45,9 +45,22 @@ export interface FileChange {
   hunks: Hunk[];
 }
 
+export interface PullRequestSummary {
+  number: number;
+  title: string;
+  /** Null if the account was deleted. */
+  author: { login: string } | null;
+  state: "OPEN" | "CLOSED" | "MERGED";
+  isDraft: boolean;
+  additions: number;
+  deletions: number;
+}
+
 export interface Change extends Revisions {
   title: string;
   files: FileChange[];
+  /** Where the change comes from, unless it is a commit. */
+  pullRequest?: PullRequestSummary;
 }
 
 export interface Commit {

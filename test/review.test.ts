@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GitHub } from "../src/adapters/github";
 import type { Passage } from "../src/core/discussions";
-import type { ReviewTarget } from "../src/core/model";
+import type { PullRequestSummary, ReviewTarget } from "../src/core/model";
 import { AgentSlots } from "../src/review/agentSlots";
 import { CodeQuestion } from "../src/review/question";
 import { Review, type ReviewContext } from "../src/review/review";
@@ -80,7 +80,11 @@ const passage = (line: number, text: string): Passage => ({
 function pullRequest(): { target: ReviewTarget; push(content: string): void } {
   const base = temp.commit("base", { "a.txt": lines() });
   let head = base;
-  context.github.resolve = async () => ({ title: "PR", base, head });
+  const pullRequest: PullRequestSummary = {
+    ...{ number: 7, title: "PR", author: { login: "me" }, state: "OPEN", isDraft: false },
+    ...{ additions: 2, deletions: 2 },
+  };
+  context.github.resolve = async () => ({ base, head, pullRequest });
   return {
     target: { kind: "pullRequest", number: 7 },
     push: (content) => {
@@ -390,7 +394,7 @@ describe("Reviews", () => {
     const states: [target: ReviewTarget, state: Promise<ReviewState>][] = [];
     const reviews: Reviews = new Reviews((_, onChange) => ({ ...context, onChange }), {
       onChange: () => onChange(),
-      onStateChange: (target) => states.push([target, reviews.stateOf(temp.repo, target)]),
+      onStateChange: ({ target }) => states.push([target, reviews.stateOf(temp.repo, target)]),
     });
     const open = (target: ReviewTarget) => reviews.open(temp.repo, target);
     const stateOf = (target: ReviewTarget) => reviews.stateOf(temp.repo, target);
@@ -439,6 +443,33 @@ describe("Reviews", () => {
     await reviews.close();
     await Promise.all(works);
     expect(await stateOf(targets[1])).toBe("new"); // Some of the notes are missing.
+  });
+
+  it("only cancels what is not finished", async () => {
+    const { reviews, open, stateOf } = createReviews();
+    const [target] = commits() as [ReviewTarget];
+    const review = await open(target);
+    await review.explainGap();
+    const finish = hang();
+    const isWriting = until(() => review.steps.length > 0);
+    const guide = review.createGuide(false);
+    await isWriting;
+    await reviews.stop(temp.repo, target);
+    await guide;
+    expect(await stateOf(target)).toBe("done");
+
+    finish();
+    await review.createGuide(false);
+    hang();
+    const isExplaining = until(() => Object.keys(review.explanations.hunks).length === 0);
+    const explanations = review.regenerate();
+    await isExplaining;
+    await reviews.stop(temp.repo, target);
+    await explanations;
+
+    const reopened = await Review.open(target, context);
+    expect(reopened.guide).toEqual(review.guide);
+    expect(reopened.guide).toBeDefined();
   });
 
   it("runs no more agents at the same time than allowed", async () => {

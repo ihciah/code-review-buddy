@@ -1,32 +1,37 @@
-import type { PullRequestSummary, Stack } from "../../adapters/github";
+import type { Stack } from "../../adapters/github";
+import type { PullRequestSummary } from "../../core/model";
 import { create } from "../dom";
 import { ReviewList } from "../reviewList/reviewList";
 import { createIcon, type Icon, iconOf } from "./icons";
-import type { Content, ToExtension, ToWebview } from "./protocol";
+import type { Content, Listing, ToExtension, ToWebview } from "./protocol";
 
 declare function acquireVsCodeApi(): { postMessage(message: ToExtension): void };
 
 const vscode = acquireVsCodeApi();
 const list = new ReviewList(document.body, (message) => vscode.postMessage(message));
-let content: Content | undefined;
+let listing: Listing | undefined;
 
 window.addEventListener("message", ({ data }: MessageEvent<ToWebview>) => {
-  if (data.type === "show") content = data.content;
+  if (data.type === "show") listing = data;
   else list.receive(data);
-  list.redraw(() => document.body.replaceChildren(...(content ? render(content) : [])));
+  list.redraw(() => document.body.replaceChildren(...(listing ? render(listing) : [])));
 });
 vscode.postMessage({ type: "ready" });
 
-function render(content: Content): HTMLElement[] {
+function render({ found, others }: Listing): HTMLElement[] {
+  const hasMore = found.kind === "list" && found.hasMore;
+  const rows = [...renderFound(found), ...others.map((other) => renderPullRequest(other))];
+  return hasMore ? [...rows, renderMore()] : rows;
+}
+
+function renderFound(content: Content): HTMLElement[] {
   switch (content.kind) {
     case "message":
       return [create("p", "", content.text)];
     case "stack":
       return renderStack(content.stack, content.wanted);
-    case "list": {
-      const rows = content.pullRequests.map((pullRequest) => renderPullRequest(pullRequest));
-      return content.hasMore ? [...rows, renderMore()] : rows;
-    }
+    case "list":
+      return content.pullRequests.map((pullRequest) => renderPullRequest(pullRequest));
   }
 }
 

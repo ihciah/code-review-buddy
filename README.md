@@ -51,7 +51,7 @@ Select code and choose **Ask About This Code**, or click the **+** beside a line
 
 ### 🔎 Everything around it
 
-- **No waiting in front of the screen.** Open several commits or pull requests one after the other. The agent goes on in the background. The circle in front of each one tells what to expect: gray if it was not explained yet, spinning while the agent works, and green with a check mark once it is done.
+- **No waiting in front of the screen.** Open several commits or pull requests one after the other. The agent goes on in the background. The circle in front of each one tells what to expect: gray if it was not explained yet, spinning while the agent works, and green with a check mark once it is done. Pull requests that the agent works on stay in the list, below the results of a search.
 - **Any commit, any pull request.** Browse the commit graph, search by message, author or hash, or open a pull request by number. The number of a stack, or of a pull request in it, finds the whole [stack](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests-apis-and-webhooks).
 - **Native diffs.** Your theme, font and shortcuts. **Open File** takes you to the file on disk, with go to definition and editing.
 - **Tests out of the way.** One click hides test code, also inside source files, such as `#[cfg(test)]` modules in Rust. What counts as a test is up to your settings.
@@ -65,7 +65,7 @@ Select code and choose **Ask About This Code**, or click the **+** beside a line
 3. Unless you use Claude Code, run **Code Review Buddy: Configure Agent** and choose your agent. The page shows which ones it found. If it found the wrong executable or none, enter the path.
 4. Click the smiling speech bubble in the activity bar and select a commit or a pull request.
 
-The first time you open a change, the agent starts to explain it and finishes even if you open something else. To stop it, click the spinning circle in the list. This uses your own plan or API key. To spend less, choose a smaller model on the same page, or set `reviewBuddy.explain.scope` to `overview` and right-click a change to **Explain This Change** when you need it.
+The first time you open a change, the agent starts to explain it and finishes even if you open something else. To cancel it, point at the spinning circle in the list and click the cross. Whatever is finished by then is kept. This uses your own plan or API key. To spend less, choose a smaller model on the same page, or set `reviewBuddy.explain.scope` to `overview` and right-click a change to **Explain This Change** when you need it.
 
 ## Is it safe?
 

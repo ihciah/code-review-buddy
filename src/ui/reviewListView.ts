@@ -1,5 +1,6 @@
 import type * as vscode from "vscode";
 import { idOf, type ReviewTarget } from "../core/model";
+import type { Review } from "../review/review";
 import type { Reviews } from "../review/reviews";
 import type { FromReviewList, ToReviewList } from "../webview/reviewList/protocol";
 import { reportErrors } from "./errors";
@@ -42,8 +43,8 @@ export abstract class ReviewListView<Message> implements vscode.WebviewViewProvi
     this.highlight(target.kind === this.kind ? idOf(target) : undefined);
   }
 
-  /** To be called when the agent starts or finishes its work on a target. */
-  update(target: ReviewTarget): void {
+  /** To be called when the agent starts or finishes its work on a review. */
+  update({ target }: Review): void {
     if (target.kind === this.kind) this.showStates([idOf(target)]);
   }
 

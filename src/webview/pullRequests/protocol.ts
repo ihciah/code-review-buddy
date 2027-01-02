@@ -1,10 +1,17 @@
-import type { PullRequestSummary, Stack } from "../../adapters/github";
+import type { Stack } from "../../adapters/github";
+import type { PullRequestSummary } from "../../core/model";
 import type { FromReviewList, ToReviewList } from "../reviewList/protocol";
 
 /** Messages between the list of pull requests and the extension. */
 export type ToExtension = FromReviewList;
 
-export type ToWebview = ToReviewList | { type: "show"; content: Content };
+export type ToWebview = ToReviewList | ({ type: "show" } & Listing);
+
+export interface Listing {
+  found: Content;
+  /** What the agent works on, or did since the last search, and was not found. */
+  others: PullRequestSummary[];
+}
 
 export type Content =
   | { kind: "list"; pullRequests: PullRequestSummary[]; hasMore: boolean }

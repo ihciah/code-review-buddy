@@ -67,17 +67,17 @@ body {
   animation: spin 1s linear infinite;
 }
 
-.mark.busy rect {
+.mark.busy path {
   display: none;
-  fill: currentColor;
 }
 
 .mark.busy:is(:hover, :focus-visible) {
   circle {
-    display: none;
+    stroke-dasharray: none;
+    animation: none;
   }
 
-  rect {
+  path {
     display: inline;
   }
 }

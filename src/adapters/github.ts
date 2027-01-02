@@ -1,17 +1,6 @@
-import type { Revisions } from "../core/model";
+import type { PullRequestSummary, Revisions } from "../core/model";
 import type { GitRepo } from "./git";
 import { run } from "./process";
-
-export interface PullRequestSummary {
-  number: number;
-  title: string;
-  /** Null if the account was deleted. */
-  author: { login: string } | null;
-  state: "OPEN" | "CLOSED" | "MERGED";
-  isDraft: boolean;
-  additions: number;
-  deletions: number;
-}
 
 /** Pull requests that build on each other. */
 export interface Stack {
@@ -79,17 +68,13 @@ export class GitHub {
   }
 
   /** Resolves the latest revisions of a pull request and makes them available locally. */
-  async resolve(number: number): Promise<Revisions & { title: string }> {
-    const view = await this.gh(
-      "pr",
-      "view",
-      `${number}`,
-      "--json",
-      "title,url,baseRefOid,headRefOid",
-    );
-    const { title, url, baseRefOid, headRefOid } = JSON.parse(view);
+  async resolve(number: number): Promise<Revisions & { pullRequest: PullRequestSummary }> {
+    const fields = `${SUMMARY_FIELDS},url,baseRefOid,headRefOid`;
+    const view = await this.gh("pr", "view", `${number}`, "--json", fields);
+    const { url, baseRefOid, headRefOid, ...pullRequest } = JSON.parse(view);
     await this.repo.fetch(await this.remoteFor(url), [baseRefOid, headRefOid]);
-    return { title, base: await this.repo.mergeBase(baseRefOid, headRefOid), head: headRefOid };
+    const base = await this.repo.mergeBase(baseRefOid, headRefOid);
+    return { base, head: headRefOid, pullRequest };
   }
 
   private async view(number: number): Promise<Found | null> {

@@ -48,8 +48,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const views = { changes, notes, documents, guide, discussions };
   const opened = new Reviews(contextOf, {
     onChange: (review) => reviews.follow(review),
-    onStateChange: (target) => {
-      for (const list of lists) list.update(target);
+    onStateChange: (review) => {
+      for (const list of lists) list.update(review);
     },
   });
   const reviews: ReviewController = new ReviewController(context, opened, views);

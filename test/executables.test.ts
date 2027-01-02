@@ -1,4 +1,12 @@
-import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -99,6 +107,19 @@ describe("Windows npm shims", () => {
         ")",
       ].join("\r\n"),
     );
+
+    vi.stubEnv("PATH", bin);
+    vi.stubEnv("HOME", directory);
+    vi.stubEnv("USERPROFILE", directory);
+
+    await expect(detectAgent("claude", "")).resolves.toEqual({ others: [] });
+  });
+
+  it.runIf(process.platform !== "win32")("does not treat .cmd shims as commands", async () => {
+    const bin = join(directory, "bin");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, "claude.cmd"), "#!/bin/sh\necho 1.0.0\n");
+    chmodSync(join(bin, "claude.cmd"), 0o755);
 
     vi.stubEnv("PATH", bin);
     vi.stubEnv("HOME", directory);

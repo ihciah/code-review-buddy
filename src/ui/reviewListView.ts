@@ -19,7 +19,7 @@ export abstract class ReviewListView<Message> implements vscode.WebviewViewProvi
   constructor(
     protected readonly context: vscode.ExtensionContext,
     protected readonly repositories: Repositories,
-    private readonly reviews: Reviews,
+    protected readonly reviews: Reviews,
     private readonly open: (target: ReviewTarget) => void,
   ) {
     repositories.onDidChange(() => this.startOver(), this, context.subscriptions);

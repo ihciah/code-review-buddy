@@ -56,6 +56,11 @@ export interface PullRequestSummary {
   deletions: number;
 }
 
+/** What a pull request was when it was loaded. */
+export interface PullRequestVersion extends Revisions {
+  pullRequest: PullRequestSummary;
+}
+
 export interface Change extends Revisions {
   title: string;
   files: FileChange[];

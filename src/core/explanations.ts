@@ -59,6 +59,18 @@ function isCovered(known: HunkExplanation | undefined, scope: Scope): boolean {
   }
 }
 
+/** Fills up explanations that were not written to the end with those from before. */
+export function restore(known: Explanations, earlier: Explanations): void {
+  // A hunk may have been rated again, but still lack notes.
+  const hunks = Object.entries(known.hunks).map(([id, hunk]) => [
+    id,
+    { ...earlier.hunks[id], ...hunk },
+  ]);
+  known.hunks = { ...earlier.hunks, ...Object.fromEntries(hunks) };
+  known.overview = earlier.overview;
+  known.overviewOf = earlier.overviewOf;
+}
+
 /** What the agent returns for one turn. */
 export interface Answer {
   overview?: string;

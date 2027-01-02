@@ -1,8 +1,6 @@
 import type { GitRepo } from "../adapters/git";
-import { GitHub } from "../adapters/github";
-import { idOf, type ReviewTarget } from "../core/model";
-import { Review } from "./review";
-import type { ContextFactory } from "./subject";
+import { idOf, type PullRequestSummary, type ReviewTarget } from "../core/model";
+import { Review, type ReviewContextFactory } from "./review";
 
 /** Whether the agent never explained something, is working on it right now, or is done. */
 export type ReviewState = "new" | "busy" | "done";
@@ -22,11 +20,11 @@ export class Reviews {
   private readonly busy = new Map<string, Review>();
 
   constructor(
-    private readonly contextOf: ContextFactory,
+    private readonly contextOf: ReviewContextFactory,
     private readonly listener: Listener,
   ) {}
 
-  /** Returns the latest version of a target. */
+  /** Returns the latest version of a target that is available. */
   async open(repo: GitRepo, target: ReviewTarget): Promise<Review> {
     const key = keyOf(repo, target);
     const known = this.opened.get(key);
@@ -50,6 +48,11 @@ export class Reviews {
     return isDone ? "done" : "new";
   }
 
+  /** The pull requests that can be opened without GitHub, newest first. */
+  loadedPullRequests(repo: GitRepo): PullRequestSummary[] {
+    return this.contextOf(repo, () => {}).pullRequests.loaded;
+  }
+
   /** Drops what the agent did not finish. Whatever it finished is already saved. */
   async stop(repo: GitRepo, target: ReviewTarget): Promise<void> {
     await this.busy.get(keyOf(repo, target))?.stop();
@@ -63,7 +66,7 @@ export class Reviews {
 
   private async load(key: string, repo: GitRepo, target: ReviewTarget): Promise<Review> {
     const context = this.contextOf(repo, () => this.notify(key, review));
-    const review: Review = await Review.open(target, { ...context, github: new GitHub(repo) });
+    const review: Review = await Review.open(target, context);
     return review;
   }
 

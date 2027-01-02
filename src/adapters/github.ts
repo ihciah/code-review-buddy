@@ -1,4 +1,4 @@
-import type { PullRequestSummary, Revisions } from "../core/model";
+import type { PullRequestSummary, PullRequestVersion } from "../core/model";
 import type { GitRepo } from "./git";
 import { run } from "./process";
 
@@ -68,7 +68,7 @@ export class GitHub {
   }
 
   /** Resolves the latest revisions of a pull request and makes them available locally. */
-  async resolve(number: number): Promise<Revisions & { pullRequest: PullRequestSummary }> {
+  async resolve(number: number): Promise<PullRequestVersion> {
     const fields = `${SUMMARY_FIELDS},url,baseRefOid,headRefOid`;
     const view = await this.gh("pr", "view", `${number}`, "--json", fields);
     const { url, baseRefOid, headRefOid, ...pullRequest } = JSON.parse(view);

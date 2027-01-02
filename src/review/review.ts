@@ -1,4 +1,4 @@
-import type { GitHub } from "../adapters/github";
+import type { GitRepo } from "../adapters/git";
 import {
   digest,
   type Explanations,
@@ -7,16 +7,20 @@ import {
   isEmpty,
   merge,
   mergePartial,
+  restore,
   type Scope,
 } from "../core/explanations";
 import { type Change, type Hunk, idOf, type ReviewTarget } from "../core/model";
 import { describeChange, explainPrompt, renderHunks } from "./prompt";
+import type { PullRequests } from "./pullRequests";
 import { Store } from "./store";
 import { Subject, type SubjectContext, type SubjectRecord } from "./subject";
 
 export interface ReviewContext extends SubjectContext {
-  github: GitHub;
+  pullRequests: PullRequests;
 }
+
+export type ReviewContextFactory = (repo: GitRepo, onChange: () => void) => ReviewContext;
 
 type StoreContext = Pick<ReviewContext, "repo" | "storage">;
 
@@ -70,7 +74,7 @@ export class Review extends Subject<ReviewRecord> {
     return this.record.overviewOf === undefined;
   }
 
-  /** Picks up new pushes. Explanations of hunks that did not change stay valid. */
+  /** Picks up new pushes if possible. Explanations of hunks that did not change stay valid. */
   update(): Promise<void> {
     this.updating ??= this.reload().finally(() => {
       this.updating = undefined;
@@ -87,12 +91,21 @@ export class Review extends Subject<ReviewRecord> {
     return this.enqueue(() => this.explain({ hunks: [hunk], overview: false }, "all"));
   }
 
-  /** Discards the explanations and the conversation, and explains the change again. */
+  /** Explains the change again, in a new conversation. */
   regenerate(): Promise<void> {
-    return this.enqueue(() => {
-      this.record = { ...this.record, hunks: {}, overview: undefined, overviewOf: undefined };
+    return this.enqueue(async () => {
+      const earlier = this.record;
+      this.record = { ...earlier, hunks: {}, overview: undefined, overviewOf: undefined };
       this.session.conversation = undefined;
-      return this.explain(this.gap, this.context.settings().scope);
+      try {
+        await this.explain(this.gap, this.context.settings().scope);
+      } finally {
+        // The agent failed or was stopped.
+        if (this.isUnexplained) {
+          restore(this.record, earlier);
+          await this.save();
+        }
+      }
     });
   }
 
@@ -135,12 +148,11 @@ function storeOf(target: ReviewTarget, { repo, storage }: StoreContext): Store<R
   return new Store(storage, repo.root, `${prefix}-${idOf(target)}`);
 }
 
-async function resolve(target: ReviewTarget, { repo, github }: ReviewContext): Promise<Change> {
-  if (target.kind === "pullRequest") {
-    const { base, head, pullRequest } = await github.resolve(target.number);
-    const files = await repo.diff({ base, head });
-    return { title: `#${target.number} ${pullRequest.title}`, base, head, files, pullRequest };
-  }
+async function resolve(
+  target: ReviewTarget,
+  { repo, pullRequests }: ReviewContext,
+): Promise<Change> {
+  if (target.kind === "pullRequest") return pullRequests.load(target.number);
   const commit = await repo.commit(target.sha);
   const revisions = await repo.commitRevisions(commit);
   const [subject = ""] = commit.message.split("\n");

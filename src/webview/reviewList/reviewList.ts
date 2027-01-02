@@ -4,8 +4,15 @@ import type { FromReviewList, ToReviewList } from "./protocol";
 
 const TITLES: Record<ReviewState, string> = {
   new: "Not explained yet",
-  busy: "The agent is working on this. Click to stop it.",
+  busy: "The agent is working on this. Click to cancel.",
   done: "Explained",
+};
+
+/** What is drawn inside of the circle: a cross to cancel the work, or a check mark. */
+const SYMBOLS: Record<ReviewState, string> = {
+  new: "",
+  busy: "M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4",
+  done: "M5.2 8.2l2 2 3.7-4.2",
 };
 
 /** The rows of a list, each of which stands for something to review. */
@@ -58,7 +65,7 @@ export class ReviewList {
     return row;
   }
 
-  /** A circle that tells what the agent did. It is a button to stop it while it works. */
+  /** A circle that tells what the agent did. It is a button to cancel the work while it lasts. */
   createMark(id: string): HTMLElement {
     const state = this.states.get(id) ?? "new";
     const mark = create(state === "busy" ? "button" : "span", `mark ${state}`);
@@ -69,8 +76,7 @@ export class ReviewList {
         "svg",
         { viewBox: "0 0 16 16" },
         createSvg("circle", { cx: 8, cy: 8, r: 6 }),
-        ...(state === "done" ? [createSvg("path", { d: "M5.2 8.2l2 2 3.7-4.2" })] : []),
-        ...(state === "busy" ? [createSvg("rect", { x: 4, y: 4, width: 8, height: 8 })] : []),
+        createSvg("path", { d: SYMBOLS[state] }),
       ),
     );
     return mark;

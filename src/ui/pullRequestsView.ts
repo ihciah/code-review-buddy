@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { GitHub } from "../adapters/github";
-import type { ReviewTarget } from "../core/model";
+import type { PullRequestSummary, ReviewTarget } from "../core/model";
+import type { Review } from "../review/review";
 import type { Content, ToWebview } from "../webview/pullRequests/protocol";
 import { ReviewListView } from "./reviewListView";
 
@@ -9,7 +10,7 @@ const PAGE_SIZE = 30;
 
 const NOTHING: Content = { kind: "message", text: "" };
 
-/** Lists pull requests, or a stack of them. */
+/** Lists pull requests, or a stack of them, and then what else the agent works on. */
 export class PullRequestsView extends ReviewListView<ToWebview> {
   protected readonly kind = "pullRequest";
   protected readonly page = "pullRequests";
@@ -17,6 +18,9 @@ export class PullRequestsView extends ReviewListView<ToWebview> {
   private limit = PAGE_SIZE;
   /** Identifies the latest load. Only that one is shown. */
   private latest: symbol | undefined;
+  private found = NOTHING;
+  /** What the agent worked on since the last search, in any repository. */
+  private readonly followed = new Set<Review>();
 
   reload(): void {
     this.limit = PAGE_SIZE;
@@ -38,12 +42,22 @@ export class PullRequestsView extends ReviewListView<ToWebview> {
     });
     if (query === undefined) return;
     this.query = query.trim();
+    this.forgetFinished();
     this.reload();
+  }
+
+  override update(review: Review): void {
+    super.update(review);
+    if (review.target.kind !== this.kind || !review.isBusy) return;
+    this.followed.add(review);
+    this.show();
   }
 
   /** The numbers in the list mean other pull requests now, so it must not be used any longer. */
   protected override startOver(): void {
-    this.post({ type: "show", content: NOTHING });
+    this.found = NOTHING;
+    this.forgetFinished();
+    this.show();
     super.startOver();
   }
 
@@ -58,12 +72,31 @@ export class PullRequestsView extends ReviewListView<ToWebview> {
     this.latest = load;
     view.description = this.query;
     const location = { viewId: "reviewBuddy.pullRequests" };
-    const content = await vscode.window.withProgress({ location }, () =>
+    const found = await vscode.window.withProgress({ location }, () =>
       this.find().catch((error: Error): Content => ({ kind: "message", text: error.message })),
     );
     if (this.latest !== load) return;
-    this.post({ type: "show", content });
-    this.showStates(numbersIn(content).map(String));
+    this.found = found;
+    this.show();
+  }
+
+  /** Shows what was found, followed by what the agent works on and was not found. */
+  private show(): void {
+    const { found } = this;
+    const root = this.repositories.current?.root;
+    const listed = pullRequestsIn(found);
+    const numbers = new Set(listed.map(({ number }) => number));
+    const others = [...this.followed]
+      .filter(({ repo }) => repo.root === root)
+      .flatMap(({ change }) => change.pullRequest ?? [])
+      .filter(({ number }) => !numbers.has(number));
+    this.post({ type: "show", found, others });
+    this.showStates([...listed, ...others].map(({ number }) => `${number}`));
+  }
+
+  /** Finished work stays in the list until the user looks for something else. */
+  private forgetFinished(): void {
+    for (const review of this.followed) if (!review.isBusy) this.followed.delete(review);
   }
 
   private async find(): Promise<Content> {
@@ -83,8 +116,7 @@ export class PullRequestsView extends ReviewListView<ToWebview> {
   }
 }
 
-function numbersIn(content: Content): number[] {
+function pullRequestsIn(content: Content): PullRequestSummary[] {
   if (content.kind === "message") return [];
-  const { pullRequests } = content.kind === "stack" ? content.stack : content;
-  return pullRequests.map(({ number }) => number);
+  return (content.kind === "stack" ? content.stack : content).pullRequests;
 }

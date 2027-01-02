@@ -137,9 +137,9 @@ function storeOf(target: ReviewTarget, { repo, storage }: StoreContext): Store<R
 
 async function resolve(target: ReviewTarget, { repo, github }: ReviewContext): Promise<Change> {
   if (target.kind === "pullRequest") {
-    const { title, base, head } = await github.resolve(target.number);
+    const { base, head, pullRequest } = await github.resolve(target.number);
     const files = await repo.diff({ base, head });
-    return { title: `#${target.number} ${title}`, base, head, files };
+    return { title: `#${target.number} ${pullRequest.title}`, base, head, files, pullRequest };
   }
   const commit = await repo.commit(target.sha);
   const revisions = await repo.commitRevisions(commit);

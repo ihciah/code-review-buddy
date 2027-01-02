@@ -1,4 +1,4 @@
-import type { PullRequestSummary } from "../../adapters/github";
+import type { PullRequestSummary } from "../../core/model";
 import { createSvg } from "../dom";
 
 /** The start of each branch and where they meet, as in the icons of GitHub. */

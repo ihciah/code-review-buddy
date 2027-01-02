@@ -9,7 +9,7 @@ export type ReviewState = "new" | "busy" | "done";
 
 interface Listener {
   onChange(review: Review): void;
-  onStateChange(target: ReviewTarget): void;
+  onStateChange(review: Review): void;
 }
 
 /**
@@ -50,6 +50,7 @@ export class Reviews {
     return isDone ? "done" : "new";
   }
 
+  /** Drops what the agent did not finish. Whatever it finished is already saved. */
   async stop(repo: GitRepo, target: ReviewTarget): Promise<void> {
     await this.busy.get(keyOf(repo, target))?.stop();
   }
@@ -71,7 +72,7 @@ export class Reviews {
     if (review.isBusy === this.busy.has(key)) return;
     if (review.isBusy) this.busy.set(key, review);
     else this.busy.delete(key);
-    this.listener.onStateChange(review.target);
+    this.listener.onStateChange(review);
   }
 }
 

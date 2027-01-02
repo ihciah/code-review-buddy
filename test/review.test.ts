@@ -6,10 +6,12 @@ import { GitHub } from "../src/adapters/github";
 import type { Passage } from "../src/core/discussions";
 import type { PullRequestSummary, ReviewTarget } from "../src/core/model";
 import { AgentSlots } from "../src/review/agentSlots";
+import { PullRequests } from "../src/review/pullRequests";
 import { CodeQuestion } from "../src/review/question";
 import { Review, type ReviewContext } from "../src/review/review";
 import { type ReviewState, Reviews } from "../src/review/reviews";
 import type { ReviewSettings } from "../src/review/subject";
+import { createMemory } from "./support/memory";
 import { TempRepo } from "./support/tempRepo";
 
 const lines = (...changes: [number, string][]) => {
@@ -21,6 +23,9 @@ const lines = (...changes: [number, string][]) => {
 let temp: TempRepo;
 let settings: ReviewSettings;
 let context: ReviewContext;
+let github: GitHub;
+/** Why changes are not the latest ones. */
+let warnings: string[];
 let onChange: () => void;
 /** How many agents may run at the same time. */
 let limit: number;
@@ -39,9 +44,13 @@ beforeEach(() => {
   };
   onChange = () => {};
   limit = 0;
+  github = new GitHub(temp.repo);
+  warnings = [];
   context = {
     repo: temp.repo,
-    github: new GitHub(temp.repo),
+    pullRequests: new PullRequests(temp.repo, github, createMemory(), ({ message }) =>
+      warnings.push(message),
+    ),
     storage: join(temp.directory, "storage"),
     slots: new AgentSlots(() => limit),
     settings: () => settings,
@@ -76,19 +85,26 @@ const passage = (line: number, text: string): Passage => ({
   ...{ version: "head", path: "a.txt", line, endLine: line, text },
 });
 
-/** A pull request whose head the test can move. */
-function pullRequest(): { target: ReviewTarget; push(content: string): void } {
+/** A pull request whose head the test can move, until GitHub cannot be reached. */
+function pullRequest(): {
+  target: ReviewTarget;
+  push(content: string): void;
+  disconnect(): void;
+} {
   const base = temp.commit("base", { "a.txt": lines() });
   let head = base;
   const pullRequest: PullRequestSummary = {
     ...{ number: 7, title: "PR", author: { login: "me" }, state: "OPEN", isDraft: false },
     ...{ additions: 2, deletions: 2 },
   };
-  context.github.resolve = async () => ({ base, head, pullRequest });
+  github.resolve = async () => ({ base, head, pullRequest });
   return {
     target: { kind: "pullRequest", number: 7 },
     push: (content) => {
       head = temp.commit("push", { "a.txt": content });
+    },
+    disconnect: () => {
+      github.resolve = () => Promise.reject(new Error("error connecting to api.github.com"));
     },
   };
 }
@@ -248,6 +264,25 @@ describe("Review", () => {
     expect(second.hunks).toHaveLength(1);
   });
 
+  it("shows a pull request with its explanations and guide when GitHub is out of reach", async () => {
+    const { target, push, disconnect } = pullRequest();
+    push(lines([5, "x"], [30, "y"]));
+    const review = await Review.open(target, context);
+    await review.explainGap();
+    await review.createGuide(false);
+    disconnect();
+    const { change } = review;
+    await review.update();
+    expect(review.change).toEqual(change);
+
+    const reopened = await Review.open(target, context);
+    expect(reopened.change).toEqual(change);
+    expect(reopened.explanations).toEqual(review.explanations);
+    expect(reopened.gap).toEqual({ hunks: [], overview: false });
+    expect(reopened.isGuideCurrent).toBe(true);
+    expect(warnings).toHaveLength(2);
+  });
+
   it("still explains a single hunk after the change was reloaded", async () => {
     const review = await Review.open(commitTarget(), context);
     const [hunk] = review.change.files[0]?.hunks ?? [];
@@ -287,6 +322,27 @@ describe("Review", () => {
       [2, false],
     ]);
     expect(review.guide).toBeDefined();
+  });
+
+  it("keeps the explanations when they cannot be regenerated", async () => {
+    const target = commitTarget();
+    const review = await Review.open(target, context);
+    await review.explainGap();
+    const { overview, overviewOf, hunks } = structuredClone(review.explanations);
+    const { path } = settings.agent;
+    settings.agent.path = "/nonexistent/claude";
+    await expect(review.regenerate()).rejects.toThrow("Is it installed?");
+    expect(review.explanations).toMatchObject({ overview, overviewOf, hunks });
+
+    settings.agent.path = path;
+    hang();
+    const isExplaining = until(() => Object.keys(review.explanations.hunks).length === 1);
+    const regenerated = review.regenerate();
+    await isExplaining;
+    await review.stop();
+    await regenerated;
+    const reopened = await Review.open(target, context);
+    expect(reopened.explanations).toMatchObject({ overview, overviewOf, hunks });
   });
 
   it("answers questions one after the other and does not repeat finished work", async () => {

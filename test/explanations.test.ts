@@ -6,6 +6,7 @@ import {
   isEmpty,
   merge,
   mergePartial,
+  restore,
 } from "../src/core/explanations";
 import type { FileChange, Hunk } from "../src/core/model";
 import type { Note } from "../src/core/notes";
@@ -83,6 +84,31 @@ describe("mergePartial", () => {
     mergePartial(explanations, answer, { hunks, overview: false });
     expect(Object.keys(explanations.hunks)).toEqual(["a", "e"]);
     expect(explanations.hunks.a?.headings).toEqual({ change: "Changed" });
+  });
+});
+
+describe("restore", () => {
+  it("only replaces what was explained again", () => {
+    const rated = (important: boolean, title?: string) => ({
+      ...{ important, test: false },
+      ...(title ? { notes: [note(title)] } : {}),
+    });
+    const earlier: Explanations = {
+      ...{ overview: "old", overviewOf: "digest" },
+      hunks: { a: rated(true, "old a"), b: rated(true, "old b"), c: rated(true, "old c") },
+    };
+    const explanations: Explanations = {
+      overview: "unfin",
+      hunks: { a: rated(true, "new a"), b: rated(false), d: rated(true, "new d") },
+    };
+    restore(explanations, earlier);
+    expect(explanations).toEqual({
+      ...{ overview: "old", overviewOf: "digest" },
+      hunks: {
+        ...{ a: rated(true, "new a"), b: rated(false, "old b") },
+        ...{ c: rated(true, "old c"), d: rated(true, "new d") },
+      },
+    });
   });
 });
 

@@ -19,7 +19,7 @@ import { PullRequestsView } from "./pullRequestsView";
 import { Repositories } from "./repositories";
 import { ReviewController } from "./reviewController";
 import { editPrompt, maxAgents, onDidChangeSettings } from "./settings";
-import { subjectContexts } from "./subjectContext";
+import { reviewContexts, subjectContexts } from "./subjectContext";
 import { Threads } from "./threads";
 
 let controllers: { close(): Promise<void> }[] = [];
@@ -46,7 +46,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     ...{ threads: callouts, canvas, discussions },
   });
   const views = { changes, notes, documents, guide, discussions };
-  const opened = new Reviews(contextOf, {
+  const opened = new Reviews(reviewContexts(contextOf, context.workspaceState), {
     onChange: (review) => reviews.follow(review),
     onStateChange: (review) => {
       for (const list of lists) list.update(review);
@@ -76,6 +76,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     filterBranches: () => graph.filterBranches(),
     reloadGraph: () => graph.reload(),
     searchPullRequests: () => pullRequests.search(),
+    showMyPullRequests: () => pullRequests.showMine(),
     reloadPullRequests: () => {
       pullRequests.reload();
       return reviews.followPushes();

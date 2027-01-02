@@ -3,6 +3,13 @@ import { AgentNotFoundError } from "../adapters/agents/agent";
 
 const CONFIGURE = "Configure Agent";
 
+/** Mentions why something may be out of date. VS Code only shows the same message once. */
+export function warnOutdated(reason: Error): void {
+  vscode.window.showWarningMessage(
+    `Code Review Buddy: Showing what was loaded earlier. Cannot update it: ${reason.message}`,
+  );
+}
+
 /** Shows a failure to the user instead of losing it in the extension host log. */
 export async function reportErrors(work: Promise<unknown>): Promise<void> {
   try {

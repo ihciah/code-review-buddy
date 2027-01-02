@@ -137,10 +137,15 @@
         "icon": "$(search)"
       },
       {
-        "command": "reviewBuddy.openPullRequest",
-        "title": "Open Pull Request by Number",
+        "command": "reviewBuddy.showMyPullRequests",
+        "title": "Show My Open Pull Requests",
         "category": "Code Review Buddy",
         "icon": "$(git-pull-request)"
+      },
+      {
+        "command": "reviewBuddy.openPullRequest",
+        "title": "Open Pull Request by Number",
+        "category": "Code Review Buddy"
       },
       {
         "command": "reviewBuddy.reloadPullRequests",
@@ -310,7 +315,7 @@
           "group": "navigation@1"
         },
         {
-          "command": "reviewBuddy.openPullRequest",
+          "command": "reviewBuddy.showMyPullRequests",
           "when": "view == reviewBuddy.pullRequests",
           "group": "navigation@2"
         },
@@ -493,6 +498,10 @@
         },
         {
           "command": "reviewBuddy.searchPullRequests",
+          "when": "workbenchState != empty"
+        },
+        {
+          "command": "reviewBuddy.showMyPullRequests",
           "when": "workbenchState != empty"
         },
         {

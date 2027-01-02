@@ -4,7 +4,7 @@ import { type Agent, AgentNotFoundError, type AgentOptions, type AgentTurn } fro
 import { antigravity } from "./antigravity";
 import { claude } from "./claude";
 import { codex } from "./codex";
-import { findExecutables } from "./executables";
+import { findExecutables, launchOf } from "./executables";
 import { pi } from "./pi";
 import { zcode } from "./zcode";
 
@@ -45,7 +45,8 @@ export async function detectAgent(kind: AgentKind, chosen: string): Promise<Dete
   const others = found.filter((other) => other !== path);
   if (!path) return { others, ...(chosen && { problem: new AgentNotFoundError(chosen).message }) };
   try {
-    const output = await run(path, ["--version"], { cwd: homedir() });
+    const launch = await launchOf(path);
+    const output = await run(launch.command, [...launch.args, "--version"], { cwd: homedir() });
     return { path, others, version: /\d+(\.\d+)+\S*/.exec(output)?.[0] };
   } catch (error) {
     return { path, others, problem: error instanceof Error ? error.message : String(error) };

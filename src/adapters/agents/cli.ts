@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
 import { describeFailure } from "../process";
 import { AgentNotFoundError } from "./agent";
+import { launchOf } from "./executables";
 
 export interface CliOptions {
   cwd: string;
@@ -17,7 +18,8 @@ export async function runCli<Message>(
   { cwd, signal, input = "" }: CliOptions,
   onMessage: (message: Message) => void,
 ): Promise<string> {
-  const child = spawn(command, args, { cwd, signal, stdio: "pipe" });
+  const launch = await launchOf(command);
+  const child = spawn(launch.command, [...launch.args, ...args], { cwd, signal, stdio: "pipe" });
   let stderr = "";
   child.stderr.setEncoding("utf8").on("data", (text) => {
     stderr += text;
